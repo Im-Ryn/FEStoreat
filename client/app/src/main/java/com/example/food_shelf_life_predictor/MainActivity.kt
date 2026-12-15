@@ -14,10 +14,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.food_shelf_life_predictor.core.ui.theme.FoodshelflifepredictorTheme
 import com.example.food_shelf_life_predictor.features.inventory.InventoryScreen
 import com.example.food_shelf_life_predictor.navigation.AppRoot
+import com.example.food_shelf_life_predictor.core.notification.NotificationHelper
+import com.example.food_shelf_life_predictor.core.notification.ReminderScheduler
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NotificationHelper.createChannel(this)
+        ReminderScheduler.ensureScheduled(this)
+        ReminderScheduler.runNow(this)
         enableEdgeToEdge()
         setContent {
             FoodshelflifepredictorTheme {

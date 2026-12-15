@@ -77,7 +77,7 @@ class ScanViewModel : ViewModel() {
             try {
                 val dto = api.createFood(
                     CreateFoodRequest(
-                        name = labelFor(s.foodKey),
+                        name = s.foodKey,
                         storageLocation = s.location.apiValue,
                         storageDate = LocalDate.now().toString(),
                         freshnessScore = s.prediction.freshnessScore,

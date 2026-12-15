@@ -13,10 +13,10 @@ val FOOD_CLASSES = listOf(
     FoodClass("Orange", "Jeruk"),
     FoodClass("Carrot", "Wortel"),
     FoodClass("Potato", "Kentang"),
-    FoodClass("Broccoli", "Brokoli"),
-    FoodClass("Cabbage", "Kol"),
+    FoodClass("Beef", "Daging Sapi"),
+    FoodClass("Cucucmber", "Timun"),
     FoodClass("Chicken", "Daging Ayam"),
-    FoodClass("Egg", "Telur")
+    FoodClass("Mango", "Mangga")
 )
 
 fun labelFor(key: String) = FOOD_CLASSES.firstOrNull { it.key == key }?.label ?: key

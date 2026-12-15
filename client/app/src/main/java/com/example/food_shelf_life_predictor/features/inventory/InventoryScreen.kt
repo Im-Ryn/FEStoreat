@@ -55,6 +55,10 @@ import com.example.food_shelf_life_predictor.features.profile.ProfileContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.Manifest
+import android.os.Build
+import com.example.food_shelf_life_predictor.core.notification.NotificationHelper
+
 
 @Composable
 fun InventoryScreen(
@@ -104,6 +108,17 @@ fun InventoryScreen(
     ) { uri ->
         if (uri != null) startScan(uri)
     }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* hasilnya tidak perlu diproses, canPost() dicek tiap kali notifikasi dikirim */ }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !NotificationHelper.canPost(context)) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
 
     LaunchedEffect(scanState) {
         (scanState as? ScanState.Error)?.let {

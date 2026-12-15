@@ -21,8 +21,11 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.example.food_shelf_life_predictor.core.network.ApiConfig
 import com.example.food_shelf_life_predictor.features.inventory.data.CreateFoodRequest
 import kotlinx.coroutines.launch
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import com.example.food_shelf_life_predictor.core.storage.PhotoIndex
 
-private val mockFoods = listOf(
+internal val mockFoods = listOf(
     FoodItem("5", "Telur", StorageLocation.CHILLER, "2026-11-03", 0.8, 14, "2026-11-17", 8, FoodStatus.FRESH),
     FoodItem("6", "Yogurt", StorageLocation.CHILLER, "2026-11-05", 0.9, 7, "2026-11-12", 3, FoodStatus.EXPIRING_SOON),
     FoodItem("7", "Ayam Fillet", StorageLocation.FREEZER, "2026-11-01", 0.95, 60, "2026-12-31", 52, FoodStatus.FRESH),
@@ -45,7 +48,7 @@ data class InventorySummary(
     val countByLocation: Map<StorageLocation, Int> = emptyMap()
 )
 
-class InventoryViewModel : ViewModel() {
+class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _selectedLocation = MutableStateFlow<StorageLocation?>(null)
 
@@ -76,10 +79,8 @@ class InventoryViewModel : ViewModel() {
     fun refresh() {
         viewModelScope.launch {
             try {
-                val old = _foods.value.associateBy { it.id }
                 _foods.value = api.getFoods().map { dto ->
-                    // pertahankan path foto lokal untuk item yang sama
-                    dto.toFoodItem().copy(photoPath = old[dto.id]?.photoPath)
+                    dto.toFoodItem().copy(photoPath = PhotoIndex.get(getApplication(), dto.id))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -88,6 +89,7 @@ class InventoryViewModel : ViewModel() {
             }
         }
     }
+
 
     // Terfilter lalu terurut dari paling mendesak (days_left terkecil)
     val visibleFoods: StateFlow<List<FoodItem>> =
@@ -143,8 +145,10 @@ class InventoryViewModel : ViewModel() {
     }
 
     fun addFood(item: FoodItem) {
+        item.photoPath?.let { PhotoIndex.put(getApplication(), item.id, it) }
         _foods.update { it + item }
     }
+
 
     // 1-tap: sembunyikan langsung (optimistic)
     fun markFinished(id: String) {
@@ -157,11 +161,13 @@ class InventoryViewModel : ViewModel() {
     }
 
     // Snackbar habis tanpa Undo: konfirmasi final
+    // Snackbar habis tanpa Undo: konfirmasi final
     fun confirmFinished(id: String) {
         viewModelScope.launch {
             try {
                 api.deleteFood(id)
                 _foods.value.firstOrNull { it.id == id }?.let { ImageStorage.delete(it.photoPath) }
+                PhotoIndex.remove(getApplication(), id)   // baru
                 _foods.update { list -> list.filterNot { it.id == id } }
                 _pendingFinished.update { it - id }
             } catch (e: CancellationException) {
@@ -172,6 +178,7 @@ class InventoryViewModel : ViewModel() {
             }
         }
     }
+
 }
 
 

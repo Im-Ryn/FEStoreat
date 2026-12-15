@@ -1,6 +1,9 @@
 package com.example.food_shelf_life_predictor.features.profile
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import com.example.food_shelf_life_predictor.core.notification.ReminderScheduler
+import io.ktor.http.ContentType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,8 +20,16 @@ data class ProfileState(
     val reminderTime: String get() = "%02d:%02d".format(reminderHour, reminderMinute)
 }
 
-class ProfileViewModel : ViewModel() {
-    private val _state = MutableStateFlow(ProfileState())
+class ProfileViewModel(app: Application) : AndroidViewModel(app) {
+    private val _state = MutableStateFlow(
+        ReminderScheduler.load(app).let {
+            ProfileState(
+                reminderEnabled = it.enabled,
+                reminderHour = it.hour,
+                reminderMinute = it.minute
+            )
+        }
+    )
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
     fun setUser(name: String, email: String) {
@@ -38,5 +49,6 @@ class ProfileViewModel : ViewModel() {
         _state.update {
             it.copy(reminderEnabled = enabled, reminderHour = hour, reminderMinute = minute)
         }
+        ReminderScheduler.save(getApplication(), enabled, hour, minute)
     }
 }

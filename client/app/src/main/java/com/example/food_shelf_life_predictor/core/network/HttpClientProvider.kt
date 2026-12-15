@@ -8,8 +8,8 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 object ApiConfig {
-    const val BASE_URL = "http://10.0.2.2:8080"
-    const val USE_MOCK = true   // ganti false kalau backend Ktor sudah jalan
+    const val BASE_URL = "http://192.168.110.181:8080" //ganti setelah / dan sebelum : dengan ip laptop
+    const val USE_MOCK = false   // ganti false kalau backend Ktor sudah jalan
 }
 
 object HttpClientProvider {
