@@ -1,6 +1,5 @@
 package com.example.food_shelf_life_predictor.features.inventory
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food_shelf_life_predictor.core.storage.ImageStorage
 import com.example.food_shelf_life_predictor.features.inventory.data.FoodApi
@@ -23,7 +22,12 @@ import com.example.food_shelf_life_predictor.features.inventory.data.CreateFoodR
 import kotlinx.coroutines.launch
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.example.food_shelf_life_predictor.core.notification.ReminderScheduler
+import com.example.food_shelf_life_predictor.core.notification.needsReminder
 import com.example.food_shelf_life_predictor.core.storage.PhotoIndex
+import com.example.food_shelf_life_predictor.features.inventory.data.ApiException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal val mockFoods = listOf(
     FoodItem("5", "Telur", StorageLocation.CHILLER, "2026-11-03", 0.8, 14, "2026-11-17", 8, FoodStatus.FRESH),
@@ -41,6 +45,9 @@ internal val mockFoods = listOf(
     FoodItem("17", "Cokelat", StorageLocation.ROOM, "2026-10-01", null, 120, "2027-02-01", 84, FoodStatus.FRESH))
 
 private val _pendingFinished = MutableStateFlow<Set<String>>(emptySet())
+
+private const val PACKAGED_NOT_SUPPORTED_MESSAGE =
+    "Server belum menerima makanan kemasan (ditolak validasi). Fitur ini menunggu penyesuaian backend."
 
 data class InventorySummary(
     val total: Int = 0,
@@ -79,8 +86,11 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() {
         viewModelScope.launch {
             try {
-                _foods.value = api.getFoods().map { dto ->
-                    dto.toFoodItem().copy(photoPath = PhotoIndex.get(getApplication(), dto.id))
+                val dtos = api.getFoods()
+                _foods.value = withContext(Dispatchers.IO) {
+                    dtos.map { dto ->
+                        dto.toFoodItem().copy(photoPath = PhotoIndex.get(getApplication(), dto.id))
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -89,6 +99,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
 
 
     // Terfilter lalu terurut dari paling mendesak (days_left terkecil)
@@ -138,15 +149,29 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 _foods.update { it + dto.toFoodItem() }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: ApiException) {
+                // Backend memvalidasi freshness_score >= 0.30 dan nama sesuai kelas ML,
+                // jadi makanan kemasan ditolak dengan status 422.
+                if (e.status == 422) _errors.emit(PACKAGED_NOT_SUPPORTED_MESSAGE)
+                else _errors.emit(e.toFriendlyMessage())
             } catch (e: Exception) {
                 _errors.emit(e.toFriendlyMessage())
             }
         }
     }
 
+
+
     fun addFood(item: FoodItem) {
-        item.photoPath?.let { PhotoIndex.put(getApplication(), item.id, it) }
         _foods.update { it + item }
+        item.photoPath?.let { path ->
+            viewModelScope.launch(Dispatchers.IO) { PhotoIndex.put(getApplication(), item.id, path) }
+        }
+        triggerReminderCheckIfUrgent(item)
+    }
+
+    private fun triggerReminderCheckIfUrgent(item: FoodItem) {
+        if (item.needsReminder()) ReminderScheduler.runNow(getApplication())
     }
 
 
@@ -161,13 +186,15 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // Snackbar habis tanpa Undo: konfirmasi final
-    // Snackbar habis tanpa Undo: konfirmasi final
     fun confirmFinished(id: String) {
         viewModelScope.launch {
             try {
                 api.deleteFood(id)
-                _foods.value.firstOrNull { it.id == id }?.let { ImageStorage.delete(it.photoPath) }
-                PhotoIndex.remove(getApplication(), id)   // baru
+                val photoPath = _foods.value.firstOrNull { it.id == id }?.photoPath
+                withContext(Dispatchers.IO) {
+                    ImageStorage.delete(photoPath)
+                    PhotoIndex.remove(getApplication(), id)
+                }
                 _foods.update { list -> list.filterNot { it.id == id } }
                 _pendingFinished.update { it - id }
             } catch (e: CancellationException) {
@@ -178,6 +205,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
 
 }
 

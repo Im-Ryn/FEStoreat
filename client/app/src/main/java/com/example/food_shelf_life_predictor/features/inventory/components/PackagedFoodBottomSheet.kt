@@ -128,8 +128,9 @@ fun PackagedFoodBottomSheet(
     }
 
     if (showDatePicker) {
-        val todayMillis = LocalDate.now(ZoneOffset.UTC)
+        val todayMillis = LocalDate.now()
             .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
 
         val pickerState = rememberDatePickerState(
             selectableDates = object : SelectableDates {

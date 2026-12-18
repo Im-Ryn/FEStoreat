@@ -1,5 +1,7 @@
 package com.example.food_shelf_life_predictor.features.profile
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreen
@@ -161,6 +164,7 @@ fun NotificationSettingsSheet(
     enabled: Boolean,
     hour: Int,
     minute: Int,
+    osNotificationsAllowed: Boolean,
     onSave: (enabled: Boolean, hour: Int, minute: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -175,6 +179,32 @@ fun NotificationSettingsSheet(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        // Notifikasi diblokir di level sistem (izin ditolak atau notifikasi aplikasi dimatikan).
+        // Toggle di bawah tidak berguna sampai pengguna mengizinkannya lagi.
+        if (!osNotificationsAllowed) {
+            val context = LocalContext.current
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = UrgentRed.copy(alpha = 0.08f)),
+                border = BorderStroke(1.dp, UrgentRed.copy(alpha = 0.4f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(
+                        "Notifikasi StorEat dimatikan di pengaturan perangkat, jadi pengingat tidak akan muncul.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        )
+                    }) { Text("Buka Pengaturan") }
+                }
+            }
+        }
+
         Card(
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = BrandGreenLight.copy(alpha = 0.5f)),

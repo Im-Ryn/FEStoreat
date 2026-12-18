@@ -23,7 +23,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         NotificationHelper.createChannel(this)
         ReminderScheduler.ensureScheduled(this)
-        ReminderScheduler.runNow(this)
         enableEdgeToEdge()
         setContent {
             FoodshelflifepredictorTheme {

@@ -39,11 +39,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import com.example.food_shelf_life_predictor.core.notification.needsReminder
+import com.example.food_shelf_life_predictor.core.notification.reminderText
+import com.example.food_shelf_life_predictor.features.inventory.FoodItem
+import com.example.food_shelf_life_predictor.features.inventory.scan.labelFor
+import kotlinx.coroutines.flow.combine
 
 enum class NotificationType { URGENT, MEAL_PLAN, WARNING }
 
 data class AppNotification(
-    val id: Int,
+    val id: String,
     val type: NotificationType,
     val title: String,
     val body: String,
@@ -53,23 +58,49 @@ data class AppNotification(
 )
 
 class NotificationsViewModel : ViewModel() {
-    private val _items = MutableStateFlow(
-        listOf(
-            AppNotification(1, NotificationType.URGENT, "Daging Ayam Mentah hampir kedaluwarsa!", "Sisa 1 hari lagi di Chiller Kulkas Kost. Segera olah hari ini.", "10 mnt lalu", true, "Mendesak • Eat Me First"),
-            AppNotification(2, NotificationType.MEAL_PLAN, "Pengingat Rencana Makan Hari Ini", "Hari ini jadwal mengolah Telur Ayam & Tomat.", "Pagi tadi 07:00", true),
-            AppNotification(3, NotificationType.WARNING, "Roti Tawar Gandum", "Sisa 3 hari lagi di Meja Pantry.", "Kemarin", false)
-        )
-    )
-    val items: StateFlow<List<AppNotification>> = _items.asStateFlow()
+    private val foods = MutableStateFlow<List<FoodItem>>(emptyList())
+    private val readKeys = MutableStateFlow<Set<String>>(emptySet())
 
-    val hasUnread: StateFlow<Boolean> = _items
+    val items: StateFlow<List<AppNotification>> = combine(foods, readKeys) { list, read ->
+        list
+            .filter { it.needsReminder() }          // aturan yang sama dengan notifikasi sistem
+            .sortedBy { it.daysLeft }
+            .map { food ->
+                val key = "${food.id}:${food.daysLeft.coerceAtLeast(-1)}"
+                val name = labelFor(food.name)
+                val place = food.storageLocation.label
+                val urgent = food.daysLeft <= 1
+                AppNotification(
+                    id = key,
+                    type = if (urgent) NotificationType.URGENT else NotificationType.WARNING,
+                    title = when {
+                        food.daysLeft < 0 -> "$name sudah kedaluwarsa!"
+                        food.daysLeft == 0 -> "$name kedaluwarsa hari ini!"
+                        else -> "$name hampir kedaluwarsa"
+                    },
+                    body = when {
+                        food.daysLeft < 0 -> "Sudah lewat batas di $place. Sebaiknya jangan dikonsumsi."
+                        food.daysLeft == 0 -> "Batas hari ini di $place. Segera diolah."
+                        else -> "${reminderText(food.daysLeft).replaceFirstChar { it.uppercase() }} di $place."
+                    },
+                    time = "Batas: ${food.expiryDate}",
+                    unread = key !in read,
+                    badge = if (urgent) "Mendesak • Eat Me First" else null
+                )
+            }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val hasUnread: StateFlow<Boolean> = items
         .map { list -> list.any { it.unread } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setFoods(list: List<FoodItem>) { foods.value = list }
 
     fun markAllRead() {
-        _items.update { list -> list.map { it.copy(unread = false) } }
+        readKeys.update { it + items.value.map { n -> n.id } }
     }
 }
+
 
 private enum class NotificationFilter(val label: String) {
     ALL("Semua"), URGENT("Mendesak (Kritis)"), MEAL("Rencana Makan")

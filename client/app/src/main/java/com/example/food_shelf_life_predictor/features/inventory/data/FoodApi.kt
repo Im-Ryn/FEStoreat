@@ -54,7 +54,7 @@ class FoodApi {
                 storageRecommendations = listOf(
                     StorageRecommendationDto("freezer", 30),
                     StorageRecommendationDto("chiller", 7),
-                    StorageRecommendationDto("room", 3)
+                    StorageRecommendationDto("pantry", 3)
                 )
             )
         }

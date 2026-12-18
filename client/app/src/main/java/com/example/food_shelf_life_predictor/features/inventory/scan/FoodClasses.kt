@@ -14,7 +14,7 @@ val FOOD_CLASSES = listOf(
     FoodClass("Carrot", "Wortel"),
     FoodClass("Potato", "Kentang"),
     FoodClass("Beef", "Daging Sapi"),
-    FoodClass("Cucucmber", "Timun"),
+    FoodClass("Cucumber", "Timun"),
     FoodClass("Chicken", "Daging Ayam"),
     FoodClass("Mango", "Mangga")
 )

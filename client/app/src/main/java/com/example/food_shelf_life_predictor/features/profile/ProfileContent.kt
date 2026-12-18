@@ -21,11 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.food_shelf_life_predictor.core.notification.NotificationHelper
 import com.example.food_shelf_life_predictor.core.ui.components.ScreenHeader
 import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreen
 import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreenDark
@@ -46,6 +49,16 @@ fun ProfileContent(
 ) {
     val profile by viewModel.state.collectAsState()
     var sheet by remember { mutableStateOf<ProfileSheet?>(null) }
+
+    // Status izin notifikasi di level sistem (bisa berbeda dengan toggle di aplikasi).
+    // Dicek ulang setiap layar ini kembali tampil, misalnya setelah pengguna
+    // mengubah izin lewat pengaturan sistem.
+    val context = LocalContext.current
+    var osAllowed by remember { mutableStateOf(NotificationHelper.canPost(context)) }
+    LifecycleResumeEffect(Unit) {
+        osAllowed = NotificationHelper.canPost(context)
+        onPauseOrDispose { }
+    }
 
     Box(modifier = modifier) {
         LazyColumn(
@@ -81,10 +94,18 @@ fun ProfileContent(
                         onClick = { sheet = ProfileSheet.REMINDER },
                         trailing = {
                             Text(
-                                if (profile.reminderEnabled) "Aktif (${profile.reminderTime} WIB)" else "Nonaktif",
+                                when {
+                                    !profile.reminderEnabled -> "Nonaktif"
+                                    !osAllowed -> "Izin ditolak"
+                                    else -> "Aktif (${profile.reminderTime} WIB)"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (profile.reminderEnabled) BrandGreenDark else Color.Gray,
+                                color = when {
+                                    !profile.reminderEnabled -> Color.Gray
+                                    !osAllowed -> UrgentRed
+                                    else -> BrandGreenDark
+                                },
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(BrandGreenLight.copy(alpha = 0.6f))
@@ -131,6 +152,7 @@ fun ProfileContent(
                 enabled = profile.reminderEnabled,
                 hour = profile.reminderHour,
                 minute = profile.reminderMinute,
+                osNotificationsAllowed = osAllowed,
                 onSave = { en, h, m -> viewModel.saveReminder(en, h, m); sheet = null },
                 onDismiss = { sheet = null }
             )

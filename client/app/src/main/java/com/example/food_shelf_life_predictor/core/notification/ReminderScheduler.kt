@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -19,6 +20,7 @@ object ReminderScheduler {
     private const val KEY_ENABLED = "enabled"
     private const val KEY_HOUR = "hour"
     private const val KEY_MINUTE = "minute"
+    private const val WORK_NAME_NOW = "expiry_reminder_now"
 
     data class Settings(val enabled: Boolean, val hour: Int, val minute: Int)
 
@@ -41,16 +43,18 @@ object ReminderScheduler {
         schedule(context, Settings(enabled, hour, minute), replace = true)
     }
 
-    /** Dipanggil saat aplikasi dibuka. Tidak menimpa jadwal yang sudah ada. */
     fun ensureScheduled(context: Context) {
         schedule(context, load(context), replace = false)
     }
 
-    /** Untuk pengujian: jalankan pengecekan sekarang juga. */
     fun runNow(context: Context) {
-        WorkManager.getInstance(context)
-            .enqueue(OneTimeWorkRequestBuilder<ExpiryReminderWorker>().build())
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            WORK_NAME_NOW,
+            ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<ExpiryReminderWorker>().build()
+        )
     }
+
 
     private fun schedule(context: Context, s: Settings, replace: Boolean) {
         val workManager = WorkManager.getInstance(context)
@@ -77,10 +81,11 @@ object ReminderScheduler {
         )
     }
 
-    private fun millisUntil(hour: Int, minute: Int): Long {
-        val now = LocalDateTime.now()
+
+    internal fun millisUntil(hour: Int, minute: Int, now: LocalDateTime = LocalDateTime.now()): Long {
         var next = now.toLocalDate().atTime(hour, minute)
         if (!next.isAfter(now)) next = next.plusDays(1)
         return Duration.between(now, next).toMillis()
     }
+
 }

@@ -10,11 +10,13 @@ import com.example.food_shelf_life_predictor.features.inventory.data.FoodApi
 import com.example.food_shelf_life_predictor.features.inventory.data.PredictionDto
 import com.example.food_shelf_life_predictor.features.inventory.data.toFriendlyMessage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 
@@ -54,6 +56,9 @@ class ScanViewModel : ViewModel() {
             } catch (e: Exception) {
                 ImageStorage.delete(photoPath)
                 _state.value = ScanState.Error(e.toFriendlyMessage())
+                withContext(Dispatchers.IO) { ImageStorage.delete(photoPath) }
+                _state.value = ScanState.Error(e.toFriendlyMessage())
+
             }
         }
     }
@@ -94,16 +99,17 @@ class ScanViewModel : ViewModel() {
         }
     }
 
-    /** Batalkan pemindaian / tutup sheet: foto sementara dihapus. */
     fun cancel() {
         job?.cancel()
-        when (val s = _state.value) {
-            is ScanState.Loading -> ImageStorage.delete(s.photoPath)
-            is ScanState.Result -> ImageStorage.delete(s.photoPath)
-            else -> Unit
+        val path = when (val s = _state.value) {
+            is ScanState.Loading -> s.photoPath
+            is ScanState.Result -> s.photoPath
+            else -> null
         }
+        path?.let { viewModelScope.launch(Dispatchers.IO) { ImageStorage.delete(it) } }
         _state.value = ScanState.Idle
     }
+
 
     fun clearError() { _state.value = ScanState.Idle }
 }

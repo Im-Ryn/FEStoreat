@@ -74,6 +74,8 @@ fun InventoryScreen(
     val scanState by scanViewModel.state.collectAsState()
     val hasUnread by notificationsViewModel.hasUnread.collectAsState()
 
+    LaunchedEffect(allFoods) { notificationsViewModel.setFoods(allFoods) }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current

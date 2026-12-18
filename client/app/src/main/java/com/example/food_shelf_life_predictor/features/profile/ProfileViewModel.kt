@@ -3,7 +3,6 @@ package com.example.food_shelf_life_predictor.features.profile
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.food_shelf_life_predictor.core.notification.ReminderScheduler
-import io.ktor.http.ContentType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

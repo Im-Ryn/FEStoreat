@@ -15,6 +15,9 @@ class ExpiryReminderWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // Pengingat dimatikan di Profil: tidak ada request ke server, tidak ada notifikasi.
+        if (!ReminderScheduler.load(applicationContext).enabled) return Result.success()
+
         val foods = try {
             if (ApiConfig.USE_MOCK) mockFoods
             else FoodApi().getFoods().map { it.toFoodItem() }
@@ -24,8 +27,11 @@ class ExpiryReminderWorker(
             return if (runAttemptCount < 3) Result.retry() else Result.success()
         }
 
-        val needAttention = foods.filter { it.status != FoodStatus.FRESH }
-        NotificationHelper.showExpiryReminder(applicationContext, needAttention)
+        NotificationHelper.showExpiryReminder(
+            applicationContext,
+            foods.filter { it.needsReminder() }
+        )
         return Result.success()
     }
+
 }
