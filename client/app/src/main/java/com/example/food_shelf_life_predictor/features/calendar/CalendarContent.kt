@@ -168,10 +168,11 @@ fun CalendarContent(
                     place = food.storageLocation.label,
                     daysLeft = food.daysLeft,
                     tag = when (food.status) {
-                        FoodStatus.EXPIRED -> "Kritis • Segera Habiskan"
+                        FoodStatus.EXPIRED, FoodStatus.CRITICAL -> "Kritis • Segera Habiskan"
                         FoodStatus.EXPIRING_SOON -> "Segera • Pantau Tanggal"
                         FoodStatus.FRESH -> "Segar • Rencana Masak"
                     },
+
                     accent = food.status.color(),
                     plan = note.ifBlank { null },
                     actionLabel = "Sudah Dimasak Hari Ini"

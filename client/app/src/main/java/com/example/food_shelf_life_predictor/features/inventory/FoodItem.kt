@@ -27,6 +27,7 @@ enum class StorageLocation(val apiValue: String, val label: String) {
 enum class FoodStatus(val apiValue: String) {
     FRESH("fresh"),
     EXPIRING_SOON("expiring_soon"),
+    CRITICAL("critical"),      // backend: days_left 1–2
     EXPIRED("expired");
 
     companion object {

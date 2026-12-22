@@ -44,7 +44,7 @@ internal val mockFoods = listOf(
     FoodItem("16", "Es Krim", StorageLocation.FREEZER, "2026-10-15", 0.95, 90, "2027-01-15", 67, FoodStatus.FRESH),
     FoodItem("17", "Cokelat", StorageLocation.ROOM, "2026-10-01", null, 120, "2027-02-01", 84, FoodStatus.FRESH))
 
-private val _pendingFinished = MutableStateFlow<Set<String>>(emptySet())
+
 
 private const val PACKAGED_NOT_SUPPORTED_MESSAGE =
     "Server belum menerima makanan kemasan (ditolak validasi). Fitur ini menunggu penyesuaian backend."
@@ -58,6 +58,7 @@ data class InventorySummary(
 class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _selectedLocation = MutableStateFlow<StorageLocation?>(null)
+    private val _pendingFinished = MutableStateFlow<Set<String>>(emptySet())
 
     val selectedLocation: StateFlow<StorageLocation?> = _selectedLocation.asStateFlow()
 
@@ -146,7 +147,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         estimatedDaysLeft = days
                     )
                 )
-                _foods.update { it + dto.toFoodItem() }
+                val item = dto.toFoodItem()
+                _foods.update { it + item }
+                triggerReminderCheckIfUrgent(item)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {

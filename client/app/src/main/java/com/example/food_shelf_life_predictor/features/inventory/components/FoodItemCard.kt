@@ -44,6 +44,7 @@ import com.example.food_shelf_life_predictor.core.ui.theme.WarningYellow
 import com.example.food_shelf_life_predictor.features.inventory.FoodItem
 import com.example.food_shelf_life_predictor.features.inventory.FoodStatus
 import com.example.food_shelf_life_predictor.features.inventory.StorageLocation
+import com.example.food_shelf_life_predictor.features.inventory.scan.labelFor
 import java.io.File
 
 @Composable
@@ -82,7 +83,7 @@ fun FoodItemCard(
                         DaysLeftBadge(text = item.daysLeftText(), color = statusColor)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = item.name,
+                            text = labelFor(item.name),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -172,8 +173,9 @@ private fun FoodItem.daysLeftText(): String = when {
 fun FoodStatus.color(): Color = when (this) {
     FoodStatus.FRESH -> SafeGreen
     FoodStatus.EXPIRING_SOON -> WarningYellow
-    FoodStatus.EXPIRED -> UrgentRed
+    FoodStatus.CRITICAL, FoodStatus.EXPIRED -> UrgentRed
 }
+
 
 @Preview(showBackground = true)
 @Composable

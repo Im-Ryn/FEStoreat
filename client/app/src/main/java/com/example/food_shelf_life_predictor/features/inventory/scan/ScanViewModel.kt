@@ -54,11 +54,8 @@ class ScanViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ImageStorage.delete(photoPath)
-                _state.value = ScanState.Error(e.toFriendlyMessage())
                 withContext(Dispatchers.IO) { ImageStorage.delete(photoPath) }
                 _state.value = ScanState.Error(e.toFriendlyMessage())
-
             }
         }
     }

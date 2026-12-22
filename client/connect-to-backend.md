@@ -1,8 +1,8 @@
 # Menghubungkan Aplikasi Android ke Backend
 
-Panduan ini untuk siapa saja yang ingin menjalankan aplikasi Storeat (folder `client/`) dan menyambungkannya ke backend Ktor di komputernya sendiri. Alamat IP setiap orang berbeda, jadi ikuti langkah di bawah untuk mencari dan memasang alamat yang sesuai.
+Panduan ini untuk siapa saja yang ingin menjalankan aplikasi Storeat (folder `client/`) dan menyambungkannya ke backend Ktor di komputernya sendiri. Alamat IP setiap orang berbeda, jadi alamat backend **tidak ditulis di kode**. Setiap orang mengisinya di file `client/local.properties` miliknya sendiri.
 
-Rujukan: API Contract 1.0.0 (alamat dasar, endpoint, timeout, dan format error).
+Rujukan: API Contract (alamat dasar, endpoint, timeout, dan format error).
 
 ## Daftar isi
 
@@ -29,17 +29,17 @@ Aplikasi Android  --HTTP-->  Ktor (port 8080)  --HTTP-->  FastAPI (port 8000)
 ```
 
 - Aplikasi Android hanya berbicara dengan **Ktor**. Aplikasi tidak pernah menyambung ke FastAPI atau PostgreSQL secara langsung.
-- Karena itu, yang perlu kamu atur di aplikasi hanya **satu alamat**: alamat Ktor.
+- Karena itu, yang perlu kamu atur hanya **satu alamat**: alamat Ktor.
 - Port bawaan menurut kontrak: Ktor `8080`, FastAPI `8000`. Jika backend-mu memakai port lain, sesuaikan semua contoh di bawah.
-- Alamat itu dipasang di `ApiConfig.BASE_URL` (lihat [bagian 5](#5-memasang-alamat-di-aplikasi)).
+- Alamat diisi di `client/local.properties` (kunci `storeat.baseUrl`). Saat build, nilainya masuk ke `BuildConfig` dan dibaca aplikasi sebagai `ApiConfig.BASE_URL` (lihat [bagian 5](#5-memasang-alamat-di-aplikasi)).
 
 ## 2. Pilih skenario
 
 Alamat yang dipakai bergantung pada tempat aplikasi dijalankan.
 
-| Skenario | `BASE_URL` | Syarat |
+| Skenario | Nilai `storeat.baseUrl` | Syarat |
 |---|---|---|
-| **Emulator Android Studio** | `http://10.0.2.2:8080` | Backend jalan di komputer yang sama dengan emulator. `10.0.2.2` adalah alamat khusus emulator untuk komputer host. |
+| **Emulator Android Studio** | `http://10.0.2.2:8080` (ini default, tidak perlu diisi) | Backend jalan di komputer yang sama dengan emulator. `10.0.2.2` adalah alamat khusus emulator untuk komputer host. |
 | **HP asli lewat Wi-Fi** | `http://<IP_LAPTOP>:8080` | HP dan laptop di jaringan Wi-Fi yang sama. Lihat [bagian 4](#4-mencari-ip-laptop). |
 | **HP asli lewat kabel USB** | `http://localhost:8080` | USB debugging aktif, lalu jalankan `adb reverse tcp:8080 tcp:8080` (lihat di bawah). |
 
@@ -58,8 +58,10 @@ adb reverse tcp:8080 tcp:8080
 1. Jalankan backend Ktor dan pastikan ia mendengarkan di semua antarmuka (`0.0.0.0`), bukan hanya `localhost`.
 2. Cari alamat yang sesuai dengan skenario ([bagian 2](#2-pilih-skenario) dan [4](#4-mencari-ip-laptop)).
 3. Buka `http://<alamat>:8080/health` di browser perangkat yang akan menjalankan aplikasi. Harus muncul JSON `status: ok`.
-4. Ubah `BASE_URL` dan `USE_MOCK` di kode ([bagian 5](#5-memasang-alamat-di-aplikasi)).
+4. Isi `client/local.properties` ([bagian 5](#5-memasang-alamat-di-aplikasi)), lalu **Sync Project with Gradle Files**.
 5. Jalankan aplikasi dari Android Studio.
+
+Jika kamu memakai emulator dengan backend di komputer yang sama, langkah 4 boleh dilewati karena nilai default sudah sesuai.
 
 ## 4. Mencari IP laptop
 
@@ -88,29 +90,46 @@ Beberapa catatan:
 
 ## 5. Memasang alamat di aplikasi
 
-Buka file ini di Android Studio:
+Alamat backend dan mode tiruan diatur lewat file **`client/local.properties`**. File ini milik masing-masing komputer dan sudah ada di `.gitignore`, jadi IP pribadimu tidak ikut tercatat di Git.
 
+### Letak file
+
+File ada di folder `client/`, sejajar dengan `settings.gradle.kts` dan `gradlew`.
+
+- Di Android Studio, ubah dropdown panel **Project** dari *Android* ke **Project**, lalu cari `local.properties` di folder `client`.
+- Atau di tampilan *Android*: buka grup **Gradle Scripts** di paling bawah. File ini tampil sebagai `local.properties (SDK Location)`.
+
+Android Studio biasanya sudah membuat file ini otomatis, berisi baris `sdk.dir=...`. **Jangan hapus baris `sdk.dir`.** Cukup tambahkan dua baris baru di bawahnya.
+
+Jika file belum ada: klik kanan folder `client` -> **New** -> **File** -> beri nama `local.properties`.
+
+### Isi
+
+```properties
+storeat.baseUrl=http://192.168.1.23:8080
+storeat.useMock=false
 ```
-client/app/src/main/java/com/example/food_shelf_life_predictor/core/network/HttpClientProvider.kt
-```
 
-Ubah objek `ApiConfig`:
+| Kunci | Fungsi | Default jika tidak diisi |
+|---|---|---|
+| `storeat.baseUrl` | Alamat backend Ktor | `http://10.0.2.2:8080` |
+| `storeat.useMock` | `true` = data tiruan tanpa backend, `false` = backend sungguhan | `false` |
 
-```kotlin
-object ApiConfig {
-    const val BASE_URL = "http://192.168.1.23:8080"   // ganti dengan alamat milikmu
-    const val USE_MOCK = false                         // false = pakai backend sungguhan
-}
-```
-
-Aturan penulisan `BASE_URL`:
+Aturan penulisan `storeat.baseUrl`:
 - Diawali `http://` dan diakhiri dengan nomor port, tanpa garis miring (`/`) di belakang.
 - Benar: `http://192.168.1.23:8080`
 - Salah: `192.168.1.23:8080` (tanpa `http://`), `http://192.168.1.23:8080/` (ada `/` di akhir), `http://localhost:8080` di emulator.
+- Tidak perlu tanda kutip.
 
-Setelah mengubahnya, jalankan ulang aplikasi (Run), jangan hanya Apply Changes.
+### Menerapkan perubahan
 
-Nilai di repository adalah IP milik penulis sebelumnya. Itu tidak akan berfungsi di komputermu sampai kamu menggantinya.
+1. Simpan `local.properties`.
+2. Klik **File -> Sync Project with Gradle Files**.
+3. Jalankan ulang aplikasi (**Run**), jangan hanya *Apply Changes*. Nilai ini masuk ke `BuildConfig` saat build, jadi aplikasi harus dibangun ulang.
+
+### Cara kerjanya (untuk yang penasaran)
+
+`client/app/build.gradle.kts` membaca `local.properties` dan membuat dua konstanta `BuildConfig`: `BASE_URL` dan `USE_MOCK`. `ApiConfig` di `core/network/HttpClientProvider.kt` hanya meneruskan nilai itu. Kamu tidak perlu mengubah kode Kotlin untuk berpindah alamat.
 
 ## 6. Memeriksa backend sebelum menjalankan aplikasi
 
@@ -158,26 +177,27 @@ Untuk menghapusnya setelah selesai:
 Remove-NetFirewallRule -DisplayName "Ktor 8080"
 ```
 
-Jika Wi-Fi terdeteksi sebagai jaringan **Public**, Windows lebih ketat. Ubah ke **Private** di Settings → Network & internet → Wi-Fi → properti jaringan, jika kamu memang berada di jaringan yang kamu percayai.
+Jika Wi-Fi terdeteksi sebagai jaringan **Public**, Windows lebih ketat. Ubah ke **Private** di Settings -> Network & internet -> Wi-Fi -> properti jaringan, jika kamu memang berada di jaringan yang kamu percayai.
 
 Emulator memakai `10.0.2.2` dan umumnya tidak terkena masalah firewall ini.
 
 ## 8. Mode tiruan (mock)
 
-Jika backend belum siap, aplikasi tetap bisa dicoba dengan `USE_MOCK = true`:
+Jika backend belum siap, aplikasi tetap bisa dicoba dengan `storeat.useMock=true` di `client/local.properties` (lalu Sync dan Run ulang):
 
 - Prediksi foto selalu mengembalikan "Tomato" setelah jeda 2 detik.
 - Simpan dan hapus makanan hanya berlaku di memori aplikasi.
 - Daftar awal berisi data contoh. Data itu hilang saat aplikasi ditutup.
 - Tidak ada koneksi jaringan ke backend.
 
-Dengan `USE_MOCK = false`:
+Dengan `storeat.useMock=false` (default):
 - Daftar makanan diambil dari `GET /api/v1/foods` saat layar utama dibuka (setelah login).
 - Prediksi, simpan, dan hapus memanggil backend sungguhan.
+- Pengingat kedaluwarsa (WorkManager) juga mengambil data dari backend.
 
 ## 9. Endpoint yang dipanggil aplikasi
 
-Semua path memakai awalan `/api/v1`. Detail lengkap ada di API Contract 1.0.0.
+Semua path memakai awalan `/api/v1`. Detail lengkap ada di API Contract.
 
 | Fungsi di aplikasi | Method dan path | Catatan |
 |---|---|---|
@@ -185,6 +205,8 @@ Semua path memakai awalan `/api/v1`. Detail lengkap ada di API Contract 1.0.0.
 | Scan foto | `POST /api/v1/prediction/predict-image` | Multipart, field `image`, JPG atau PNG, maksimal 5 MB. |
 | Simpan makanan | `POST /api/v1/foods` | JSON dengan field snake_case. |
 | Tandai habis | `DELETE /api/v1/foods/{id}` | Respons sukses: 204. |
+
+Nilai `storage_location` yang dikirim aplikasi: `freezer`, `chiller`, `pantry`. Cocokkan dengan kontrak backend terbaru (`docs/api-contract.md` di repository backend), karena versi PDF API Contract 1.0.0 masih menulis `room`.
 
 Timeout klien: koneksi 5 detik, request 30 detik (sesuai kontrak).
 
@@ -201,14 +223,29 @@ Untuk melihat penyebab pastinya, buka **Logcat** di Android Studio dan filter de
 | "Tidak dapat terhubung ke server. Cek koneksi dan alamat server." | IP atau port salah, backend tidak berjalan, firewall memblokir, HP dan laptop beda jaringan, backend hanya mendengarkan di `localhost`, memakai `localhost` di emulator, atau aturan jaringan lokal Android 17 (lihat di bawah). |
 | "Server terlalu lama merespons. Coba lagi." | Backend terhubung tetapi lambat. Biasanya FastAPI tidak merespons dalam 30 detik. |
 | "Layanan sedang tidak tersedia." (503) | Ktor berjalan, tetapi FastAPI atau database mati. |
-| "Server AI memberi respons tidak valid." (502) | Respons FastAPI tidak sesuai schema prediksi (harus tepat tiga rekomendasi: freezer, chiller, room). |
+| "Server AI memberi respons tidak valid." (502) | Respons FastAPI tidak sesuai schema prediksi (harus tepat tiga rekomendasi: freezer, chiller, pantry). |
 | "Server AI terlalu lama merespons." (504) | FastAPI melewati batas waktu. |
-| "Terjadi kesalahan di server (404)." | Path tidak ada di backend, atau `BASE_URL` menunjuk ke layanan lain. |
+| "Terjadi kesalahan di server (404)." | Path tidak ada di backend, atau `storeat.baseUrl` menunjuk ke layanan lain. |
+| "Server belum menerima makanan kemasan (ditolak validasi)." | Backend menolak makanan kemasan (status 422) karena validasi `freshness_score` dan nama. Menunggu keputusan tim backend. |
 | "Terjadi kesalahan. Coba lagi." | Kesalahan lain, sering karena isi respons tidak cocok dengan model data aplikasi. Lihat Logcat. |
 
 Cara membedakan penyebab dari waktu munculnya error:
 - Muncul **langsung**: port salah atau backend mati (connection refused).
 - Muncul setelah **sekitar 5 detik**: alamat tidak terjangkau (salah IP, firewall, beda jaringan) atau koneksi diblokir sistem.
+
+### Android Studio menampilkan `Unresolved reference: BuildConfig`
+
+`BuildConfig` dibuat otomatis oleh Gradle, bukan file yang ditulis manual. Cek berurutan:
+1. Di `client/app/build.gradle.kts` ada `buildConfig = true` di dalam `buildFeatures { ... }`, dan dua baris `buildConfigField(...)` di `defaultConfig`.
+2. Jalankan **File -> Sync Project with Gradle Files** dan pastikan tab **Build** tidak menampilkan error.
+3. Jalankan **Build -> Make Project**. `BuildConfig` baru dibuat saat build.
+4. Jika file sudah ada di `app/build/generated/source/buildConfig/debug/...` tetapi editor masih merah, pakai **File -> Invalidate Caches -> Invalidate and Restart**.
+
+### Perubahan `local.properties` tidak berpengaruh
+
+- Pastikan file ada di `client/local.properties` (bukan di `client/app/`).
+- Pastikan sudah **Sync** dan menjalankan ulang aplikasi lewat **Run**.
+- Pastikan kunci ditulis persis `storeat.baseUrl` dan `storeat.useMock`, tanpa spasi di sekitar tanda `=`.
 
 ### Browser HP bisa membuka alamat, tetapi aplikasi gagal
 
@@ -218,10 +255,11 @@ Penyebab yang perlu dicurigai pada proyek ini:
    - Untuk memastikan: cek versi Android perangkat, lalu sementara ubah `targetSdk = 36` di `client/app/build.gradle.kts` dan jalankan ulang. Jika tersambung, itulah penyebabnya.
    - Jangan commit perubahan `targetSdk` tanpa kesepakatan tim.
 2. **HTTP biasa (tanpa HTTPS).** Manifest sudah memakai `android:usesCleartextTraffic="true"`, jadi ini seharusnya tidak jadi masalah. Pastikan baris itu tidak terhapus.
-3. **Aplikasi memakai alamat lama.** Pastikan kamu menjalankan ulang aplikasi setelah mengubah `BASE_URL`.
+3. **Aplikasi memakai alamat lama.** Pastikan kamu sudah Sync Gradle dan menjalankan ulang aplikasi setelah mengubah `local.properties`.
 
 ## 11. Catatan untuk tim
 
-- `BASE_URL` ditulis langsung di kode, sehingga setiap orang mengubah file yang sama. Jangan ikut commit perubahan IP pribadimu. Sebelum commit, periksa `git diff` pada `HttpClientProvider.kt`, dan kembalikan nilai `BASE_URL` jika tidak sengaja ikut berubah.
-- Untuk rilis, ganti ke alamat server publik dengan HTTPS dan hapus `usesCleartextTraffic`. Jaringan lokal bukan pilihan untuk pengguna akhir.
+- `client/local.properties` bersifat pribadi dan **tidak boleh di-commit**. File ini sudah ada di `.gitignore`. Jika Git menampilkannya sebagai file baru, periksa `.gitignore` sebelum commit.
+- Jangan menulis IP pribadi di kode Kotlin atau di file yang masuk Git.
+- Untuk rilis, tentukan alamat server publik dengan HTTPS (misalnya lewat konfigurasi `BuildConfig` per tipe build) dan hapus `usesCleartextTraffic`. Jaringan lokal bukan pilihan untuk pengguna akhir.
 - Koleksi Postman untuk pengujian disimpan di `docs/testing/` sesuai API Contract.

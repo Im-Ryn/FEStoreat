@@ -12,8 +12,6 @@ object ApiConfig {
     const val BASE_URL: String = BuildConfig.BASE_URL
     const val USE_MOCK: Boolean = BuildConfig.USE_MOCK
 }
-
-
 object HttpClientProvider {
     val client = HttpClient(OkHttp) {
         install(ContentNegotiation) {

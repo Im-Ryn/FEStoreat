@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.food_shelf_life_predictor.core.network.ApiConfig
-import com.example.food_shelf_life_predictor.features.inventory.FoodStatus
 import com.example.food_shelf_life_predictor.features.inventory.data.FoodApi
 import com.example.food_shelf_life_predictor.features.inventory.mockFoods
 import kotlin.coroutines.cancellation.CancellationException
