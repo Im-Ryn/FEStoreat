@@ -27,6 +27,7 @@ import com.example.food_shelf_life_predictor.core.notification.isCritical
 import com.example.food_shelf_life_predictor.core.notification.needsReminder
 import com.example.food_shelf_life_predictor.core.storage.PhotoIndex
 import com.example.food_shelf_life_predictor.features.inventory.data.ApiException
+import com.example.food_shelf_life_predictor.features.inventory.scan.labelFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -62,6 +63,14 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     private val _pendingFinished = MutableStateFlow<Set<String>>(emptySet())
 
     val selectedLocation: StateFlow<StorageLocation?> = _selectedLocation.asStateFlow()
+
+    // Kata kunci pencarian di Beranda (mencocokkan nama asli dan label bahasa Indonesia)
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    fun setQuery(value: String) {
+        _query.value = value
+    }
 
     private val api = FoodApi()
 
@@ -104,12 +113,18 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
 
 
-    // Terfilter lalu terurut dari paling mendesak (days_left terkecil)
+    // Terfilter (lokasi dan pencarian) lalu terurut dari paling mendesak (days_left terkecil)
     val visibleFoods: StateFlow<List<FoodItem>> =
-        combine(_foods, _selectedLocation, _pendingFinished) { foods, location, pending ->
+        combine(_foods, _selectedLocation, _pendingFinished, _query) { foods, location, pending, query ->
+            val keyword = query.trim()
             foods
                 .filter { it.id !in pending }
                 .filter { location == null || it.storageLocation == location }
+                .filter {
+                    keyword.isEmpty() ||
+                        it.name.contains(keyword, ignoreCase = true) ||
+                        labelFor(it.name).contains(keyword, ignoreCase = true)
+                }
                 .sortedBy { it.daysLeft }
         }.stateIn(
             scope = viewModelScope,
@@ -122,7 +137,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             val active = foods.filter { it.id !in pending }
             InventorySummary(
                 total = active.size,
-                urgent = active.count { it.status != FoodStatus.FRESH },
+                urgent = active.count { it.isCritical() },   // merah: sisa <= 2 hari ("Segera Masak")
                 countByLocation = active.groupingBy { it.storageLocation }.eachCount()
             )
         }.stateIn(

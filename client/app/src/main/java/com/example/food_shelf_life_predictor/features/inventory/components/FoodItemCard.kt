@@ -2,6 +2,7 @@ package com.example.food_shelf_life_predictor.features.inventory.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -33,14 +35,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.food_shelf_life_predictor.core.notification.isAttention
+import com.example.food_shelf_life_predictor.core.notification.isCritical
 import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreen
 import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreenLight
 import com.example.food_shelf_life_predictor.core.ui.theme.SafeGreen
-import com.example.food_shelf_life_predictor.core.ui.theme.SafeGreen
 import com.example.food_shelf_life_predictor.core.ui.theme.UrgentRed
 import com.example.food_shelf_life_predictor.core.ui.theme.WarningYellow
-import com.example.food_shelf_life_predictor.core.ui.theme.UrgentRed
-import com.example.food_shelf_life_predictor.core.ui.theme.WarningYellow
+import com.example.food_shelf_life_predictor.features.inventory.DEFAULT_PLACE_NAME
 import com.example.food_shelf_life_predictor.features.inventory.FoodItem
 import com.example.food_shelf_life_predictor.features.inventory.FoodStatus
 import com.example.food_shelf_life_predictor.features.inventory.StorageLocation
@@ -53,7 +55,7 @@ fun FoodItemCard(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val statusColor = item.status.color()
+    val statusColor = item.urgencyColor()
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -141,7 +143,8 @@ private fun DaysLeftBadge(text: String, color: Color) {
         color = color,
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(color.copy(alpha = 0.12f))
+            .background(color.copy(alpha = 0.08f))
+            .border(BorderStroke(1.dp, color.copy(alpha = 0.4f)), RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 2.dp)
     )
 }
@@ -151,6 +154,23 @@ private fun LocationRow(location: StorageLocation) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             Icons.Default.LocationOn,
+            contentDescription = null,
+            tint = BrandGreen,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = DEFAULT_PLACE_NAME,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = "  •  ",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.Gray
+        )
+        Icon(
+            Icons.Default.Thermostat,
             contentDescription = null,
             tint = BrandGreen,
             modifier = Modifier.size(14.dp)
@@ -176,13 +196,20 @@ fun FoodStatus.color(): Color = when (this) {
     FoodStatus.CRITICAL, FoodStatus.EXPIRED -> UrgentRed
 }
 
+/** Warna kartu mengikuti sisa hari (sesuai legenda di Beranda): merah <= 2, kuning 3-5, hijau > 5. */
+fun FoodItem.urgencyColor(): Color = when {
+    isCritical() -> UrgentRed
+    isAttention() -> WarningYellow
+    else -> SafeGreen
+}
+
 
 @Preview(showBackground = true)
 @Composable
 private fun FoodItemCardPreview() {
     Column(modifier = Modifier.padding(16.dp)) {
         FoodItemCard(
-            FoodItem("1", "Susu UHT", StorageLocation.CHILLER, "2026-11-04", 0.9, 5, "2026-11-09", 1, FoodStatus.EXPIRING_SOON),
+            FoodItem("1", "Susu UHT", StorageLocation.CHILLER, "2026-11-04", 0.9, 5, "2026-11-09", 1, FoodStatus.CRITICAL),
             onFinished = {}
         )
         Spacer(Modifier.height(12.dp))
