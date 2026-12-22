@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.food_shelf_life_predictor.core.notification.ReminderScheduler
+import com.example.food_shelf_life_predictor.core.notification.isCritical
 import com.example.food_shelf_life_predictor.core.notification.needsReminder
 import com.example.food_shelf_life_predictor.core.storage.PhotoIndex
 import com.example.food_shelf_life_predictor.features.inventory.data.ApiException
@@ -174,7 +175,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun triggerReminderCheckIfUrgent(item: FoodItem) {
-        if (item.needsReminder()) ReminderScheduler.runNow(getApplication())
+        if (item.isCritical()) ReminderScheduler.runNow(getApplication())
     }
 
 

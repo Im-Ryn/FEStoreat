@@ -63,6 +63,8 @@ import com.example.food_shelf_life_predictor.core.notification.NotificationHelpe
 @Composable
 fun InventoryScreen(
     onLogout: () -> Unit,
+    openNotificationsRequest: Boolean = false,
+    onNotificationsRequestHandled: () -> Unit = {},
     viewModel: InventoryViewModel = viewModel(),
     scanViewModel: ScanViewModel = viewModel(),
     notificationsViewModel: NotificationsViewModel = viewModel()
@@ -82,6 +84,14 @@ fun InventoryScreen(
 
     var tab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var showNotifications by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(openNotificationsRequest) {
+        if (openNotificationsRequest) {
+            showNotifications = true
+            onNotificationsRequestHandled()
+        }
+    }
+
     var showType by remember { mutableStateOf(false) }
     var showOptions by remember { mutableStateOf(false) }
     var showSheet by remember { mutableStateOf(false) }

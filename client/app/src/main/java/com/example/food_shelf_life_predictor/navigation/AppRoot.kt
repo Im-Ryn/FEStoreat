@@ -11,11 +11,19 @@ import com.example.food_shelf_life_predictor.features.inventory.InventoryScreen
 import com.example.food_shelf_life_predictor.features.profile.ProfileViewModel
 
 @Composable
-fun AppRoot(profileViewModel: ProfileViewModel = viewModel()) {
+fun AppRoot(
+    openNotifications: Boolean = false,
+    onNotificationsOpened: () -> Unit = {},
+    profileViewModel: ProfileViewModel = viewModel()
+) {
     var loggedIn by rememberSaveable { mutableStateOf(false) }
 
     if (loggedIn) {
-        InventoryScreen(onLogout = { loggedIn = false })
+        InventoryScreen(
+            onLogout = { loggedIn = false },
+            openNotificationsRequest = openNotifications,
+            onNotificationsRequestHandled = onNotificationsOpened
+        )
     } else {
         AuthScreen(onAuthenticated = { name, email ->
             profileViewModel.setUser(name, email)

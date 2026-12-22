@@ -20,6 +20,8 @@ object NotificationHelper {
     const val CHANNEL_ID = "expiry_reminder"
     private const val NOTIFICATION_ID = 1001
     private const val MAX_LINES = 5
+    const val EXTRA_OPEN_NOTIFICATIONS = "open_notifications"
+
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
@@ -55,14 +57,20 @@ object NotificationHelper {
         createChannel(context)
 
         val sorted = foods.sortedBy { it.daysLeft }
-        val title = reminderTitle(sorted)
+        val digest = reminderDigest(sorted)
 
-        val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        val inbox = NotificationCompat.InboxStyle()
+            .setBigContentTitle("Eat Me First")
+            .setSummaryText(digest)
         sorted.take(MAX_LINES).forEach { inbox.addLine(reminderLine(it)) }
-        if (sorted.size > MAX_LINES) inbox.setSummaryText("+${sorted.size - MAX_LINES} lainnya")
+        if (sorted.size > MAX_LINES) inbox.addLine("+${sorted.size - MAX_LINES} lainnya")
 
+        // SINGLE_TOP agar aplikasi yang sudah terbuka menerima onNewIntent, bukan dibuat ulang.
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN_NOTIFICATIONS, true)
         }
         val pendingIntent = PendingIntent.getActivity(
             context, 0, intent,
@@ -71,8 +79,8 @@ object NotificationHelper {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(reminderLine(sorted.first()))
+            .setContentTitle("Eat Me First")
+            .setContentText(digest)
             .setStyle(inbox)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

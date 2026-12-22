@@ -3,13 +3,17 @@ package com.example.food_shelf_life_predictor.core.notification
 import com.example.food_shelf_life_predictor.features.inventory.FoodItem
 import com.example.food_shelf_life_predictor.features.inventory.scan.labelFor
 
-/**
- * Pengingat dikirim untuk makanan yang sisa harinya H-2 atau kurang (termasuk yang sudah lewat).
- * Jangan memakai `status`: backend memakai batas expiring_soon sendiri (days_left <= 3).
- */
-const val REMINDER_THRESHOLD_DAYS = 2
+/** Merah / Kritis: sisa hari <= 2 (termasuk yang sudah lewat). */
+const val CRITICAL_MAX_DAYS = 2
 
-fun FoodItem.needsReminder(): Boolean = daysLeft <= REMINDER_THRESHOLD_DAYS
+/** Kuning / Perhatian: sisa 3 sampai 5 hari. Di atas ini (> 5 hari) Hijau dan tidak diingatkan. */
+const val ATTENTION_MAX_DAYS = 5
+
+fun FoodItem.isCritical(): Boolean = daysLeft <= CRITICAL_MAX_DAYS
+fun FoodItem.isAttention(): Boolean = daysLeft in (CRITICAL_MAX_DAYS + 1)..ATTENTION_MAX_DAYS
+
+/** Perlu masuk pengingat: Merah atau Kuning. Jangan memakai `status` dari backend. */
+fun FoodItem.needsReminder(): Boolean = daysLeft <= ATTENTION_MAX_DAYS
 
 /** Konsisten dengan kartu makanan: 0 hari berarti "hari ini". */
 fun reminderText(daysLeft: Int): String = when {
@@ -22,14 +26,14 @@ fun reminderText(daysLeft: Int): String = when {
 fun reminderLine(item: FoodItem): String =
     "${labelFor(item.name)} (${item.storageLocation.label}): ${reminderText(item.daysLeft)}"
 
-/** Contoh: "1 sudah kedaluwarsa, 1 kedaluwarsa hari ini, 2 hampir kedaluwarsa". */
-fun reminderTitle(foods: List<FoodItem>): String {
-    val expired = foods.count { it.daysLeft < 0 }
-    val today = foods.count { it.daysLeft == 0 }
-    val soon = foods.count { it.daysLeft > 0 }
-    return buildList {
-        if (expired > 0) add("$expired sudah kedaluwarsa")
-        if (today > 0) add("$today kedaluwarsa hari ini")
-        if (soon > 0) add("$soon hampir kedaluwarsa")
-    }.joinToString(", ")
+/** Ringkasan harian. Contoh: "Ada 2 bahan kritis (≤ 2 hari) & 1 bahan perlu diperhatikan. Yuk cek Eat Me First!" */
+fun reminderDigest(foods: List<FoodItem>): String {
+    val critical = foods.count { it.isCritical() }
+    val attention = foods.count { it.isAttention() }
+    val parts = buildList {
+        if (critical > 0) add("$critical bahan kritis (≤ $CRITICAL_MAX_DAYS hari)")
+        if (attention > 0) add("$attention bahan perlu diperhatikan")
+    }
+    if (parts.isEmpty()) return ""
+    return "Ada ${parts.joinToString(" & ")}. Yuk cek Eat Me First!"
 }

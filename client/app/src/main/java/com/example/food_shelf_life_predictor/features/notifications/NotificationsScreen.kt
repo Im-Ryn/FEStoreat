@@ -44,6 +44,8 @@ import com.example.food_shelf_life_predictor.core.notification.reminderText
 import com.example.food_shelf_life_predictor.features.inventory.FoodItem
 import com.example.food_shelf_life_predictor.features.inventory.scan.labelFor
 import kotlinx.coroutines.flow.combine
+import com.example.food_shelf_life_predictor.core.notification.ATTENTION_MAX_DAYS
+import com.example.food_shelf_life_predictor.core.notification.isCritical
 
 enum class NotificationType { URGENT, MEAL_PLAN, WARNING }
 
@@ -66,26 +68,27 @@ class NotificationsViewModel : ViewModel() {
             .filter { it.needsReminder() }          // aturan yang sama dengan notifikasi sistem
             .sortedBy { it.daysLeft }
             .map { food ->
-                val key = "${food.id}:${food.daysLeft.coerceAtLeast(-1)}"
+                val key = "${food.id}:${food.daysLeft.coerceIn(-1, ATTENTION_MAX_DAYS)}"
                 val name = labelFor(food.name)
                 val place = food.storageLocation.label
-                val urgent = food.daysLeft <= 1
+                val critical = food.isCritical()
                 AppNotification(
                     id = key,
-                    type = if (urgent) NotificationType.URGENT else NotificationType.WARNING,
+                    type = if (critical) NotificationType.URGENT else NotificationType.WARNING,
                     title = when {
                         food.daysLeft < 0 -> "$name sudah kedaluwarsa!"
                         food.daysLeft == 0 -> "$name kedaluwarsa hari ini!"
-                        else -> "$name hampir kedaluwarsa"
+                        critical -> "$name hampir kedaluwarsa!"
+                        else -> "$name perlu diperhatikan"
                     },
                     body = when {
                         food.daysLeft < 0 -> "Sudah lewat batas di $place. Sebaiknya jangan dikonsumsi."
                         food.daysLeft == 0 -> "Batas hari ini di $place. Segera diolah."
-                        else -> "${reminderText(food.daysLeft).replaceFirstChar { it.uppercase() }} di $place."
+                        else -> "Sisa ${food.daysLeft} hari lagi di $place."
                     },
                     time = "Batas: ${food.expiryDate}",
                     unread = key !in read,
-                    badge = if (urgent) "Mendesak • Eat Me First" else null
+                    badge = if (critical) "Mendesak • Eat Me First" else null
                 )
             }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
