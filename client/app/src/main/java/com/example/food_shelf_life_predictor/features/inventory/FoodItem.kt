@@ -35,3 +35,7 @@ enum class FoodStatus(val apiValue: String) {
             entries.firstOrNull { it.apiValue == value } ?: FRESH
     }
 }
+
+
+/** Nama tempat penyimpanan yang ditampilkan. Belum ada di API, jadi memakai nilai tetap. */
+const val DEFAULT_PLACE_NAME = "Kulkas Kost"

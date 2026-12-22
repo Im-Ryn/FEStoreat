@@ -37,10 +37,12 @@ import com.example.food_shelf_life_predictor.core.ui.components.AppBottomBar
 import com.example.food_shelf_life_predictor.core.ui.components.AppTab
 import com.example.food_shelf_life_predictor.core.ui.theme.AppBackground
 import com.example.food_shelf_life_predictor.features.calendar.CalendarContent
+import com.example.food_shelf_life_predictor.features.inventory.components.ActivePlaceLine
 import com.example.food_shelf_life_predictor.features.inventory.components.AddFoodOptionsSheet
 import com.example.food_shelf_life_predictor.features.inventory.components.AddFoodTypeSheet
 import com.example.food_shelf_life_predictor.features.inventory.components.FoodItemCard
 import com.example.food_shelf_life_predictor.features.inventory.components.HomeHeader
+import com.example.food_shelf_life_predictor.features.inventory.components.HomeSearchRow
 import com.example.food_shelf_life_predictor.features.inventory.components.LocationFilterRow
 import com.example.food_shelf_life_predictor.features.inventory.components.PackagedFoodBottomSheet
 import com.example.food_shelf_life_predictor.features.inventory.components.PredictionResultSheet
@@ -72,6 +74,7 @@ fun InventoryScreen(
     val foods by viewModel.visibleFoods.collectAsState()
     val selected by viewModel.selectedLocation.collectAsState()
     val summary by viewModel.summary.collectAsState()
+    val query by viewModel.query.collectAsState()
     val allFoods by viewModel.allFoods.collectAsState()
     val scanState by scanViewModel.state.collectAsState()
     val hasUnread by notificationsViewModel.hasUnread.collectAsState()
@@ -179,6 +182,15 @@ fun InventoryScreen(
                         onNotificationClick = { showNotifications = true }
                     )
                 }
+                item {
+                    HomeSearchRow(
+                        query = query,
+                        onQueryChange = viewModel::setQuery,
+                        selectedLocation = selected,
+                        onSelectLocation = viewModel::selectLocation
+                    )
+                }
+                item { ActivePlaceLine(total = summary.total) }
                 item { SummaryCards(total = summary.total, urgent = summary.urgent) }
                 item {
                     LocationFilterRow(
