@@ -2,6 +2,7 @@ package com.example.food_shelf_life_predictor.features.inventory.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +51,7 @@ import com.example.food_shelf_life_predictor.core.notification.ATTENTION_MAX_DAY
 import com.example.food_shelf_life_predictor.core.notification.CRITICAL_MAX_DAYS
 import com.example.food_shelf_life_predictor.core.ui.components.NotificationBell
 import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreen
+import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreenDark
 import com.example.food_shelf_life_predictor.core.ui.theme.BrandGreenLight
 import com.example.food_shelf_life_predictor.core.ui.theme.SafeGreen
 import com.example.food_shelf_life_predictor.core.ui.theme.UrgentRed
@@ -84,7 +85,7 @@ fun HomeHeader(
     }
 }
 
-/** Kolom pencarian dan dropdown "Lokasi" (memilih lokasi simpan: Chiller, Freezer, Pantry). */
+/** Kolom pencarian dan dropdown "Lokasi" (memilih lokasi simpan: Chiller, Freezer, Rak Kering). */
 @Composable
 fun HomeSearchRow(
     query: String,
@@ -101,27 +102,34 @@ fun HomeSearchRow(
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).height(48.dp),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            textStyle = MaterialTheme.typography.bodyMedium,
             placeholder = {
                 Text(
                     "Cari makanan (misal: telur, susu)",
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Hapus pencarian")
-                    }
-                }
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Hapus pencarian",
+                    tint = Color.Gray,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clickable { onQueryChange("") }
+                )
             },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White
+                unfocusedContainerColor = Color.White,
+                focusedBorderColor = BrandGreen,
+                unfocusedBorderColor = Color(0xFFE5E7EB)
             )
         )
         LocationMenu(selected = selectedLocation, onSelect = onSelectLocation)
@@ -137,9 +145,13 @@ private fun LocationMenu(
     Box {
         OutlinedButton(
             onClick = { expanded = true },
-            modifier = Modifier.height(56.dp),
+            modifier = Modifier.height(48.dp),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, BrandGreen),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = BrandGreenLight.copy(alpha = 0.4f),
+                contentColor = BrandGreenDark
+            ),
             contentPadding = PaddingValues(horizontal = 12.dp)
         ) {
             Icon(Icons.Default.LocationOn, null, tint = BrandGreen, modifier = Modifier.size(18.dp))
@@ -246,7 +258,7 @@ private fun SummaryCard(
                 Text(
                     title,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (valueColor == UrgentRed) UrgentRed else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     value,
