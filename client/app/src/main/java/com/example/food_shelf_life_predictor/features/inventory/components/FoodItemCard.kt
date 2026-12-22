@@ -162,6 +162,7 @@ private fun LocationRow(location: StorageLocation) {
         Text(
             text = DEFAULT_PLACE_NAME,
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
@@ -179,6 +180,7 @@ private fun LocationRow(location: StorageLocation) {
         Text(
             text = location.label,
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }

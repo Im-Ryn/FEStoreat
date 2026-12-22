@@ -16,7 +16,7 @@ data class FoodItem(
 enum class StorageLocation(val apiValue: String, val label: String) {
     FREEZER("freezer", "Freezer"),
     CHILLER("chiller", "Chiller"),
-    ROOM("pantry", "Pantry");
+    ROOM("pantry", "Rak Kering");
 
     companion object {
         fun fromApi(value: String): StorageLocation =
