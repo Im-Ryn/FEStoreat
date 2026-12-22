@@ -18,11 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -202,7 +202,7 @@ fun SummaryCards(total: Int, urgent: Int, modifier: Modifier = Modifier) {
     ) {
         SummaryCard(
             modifier = Modifier.weight(1f),
-            icon = Icons.Default.Inventory2,
+            icon = Icons.Outlined.Inventory2,
             accent = BrandGreen,
             container = Color.White,
             border = BrandGreenLight,
@@ -212,9 +212,9 @@ fun SummaryCards(total: Int, urgent: Int, modifier: Modifier = Modifier) {
         )
         SummaryCard(
             modifier = Modifier.weight(1f),
-            icon = Icons.Default.Warning,
+            icon = Icons.Outlined.Warning,
             accent = UrgentRed,
-            container = Color(0xFFFEF2F2),
+            container = Color.White,
             border = Color(0xFFFECACA),
             title = "Prioritas Makan",
             value = "$urgent Segera Masak",
