@@ -90,6 +90,10 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     private val _errors = MutableSharedFlow<String>()
     val errors = _errors.asSharedFlow()
 
+    private val _loadFailed = MutableStateFlow(false)
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
+
     init {
         if (!ApiConfig.USE_MOCK) refresh()
     }
@@ -103,9 +107,11 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         dto.toFoodItem().copy(photoPath = PhotoIndex.get(getApplication(), dto.id))
                     }
                 }
+                _loadFailed.value = false
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                _loadFailed.value = true
                 _errors.emit(e.toFriendlyMessage())
             }
         }

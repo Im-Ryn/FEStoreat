@@ -18,6 +18,7 @@ import com.example.food_shelf_life_predictor.features.inventory.InventoryScreen
 import com.example.food_shelf_life_predictor.navigation.AppRoot
 import com.example.food_shelf_life_predictor.core.notification.NotificationHelper
 import com.example.food_shelf_life_predictor.core.notification.ReminderScheduler
+import androidx.activity.SystemBarStyle
 
 
 class MainActivity : ComponentActivity() {
@@ -28,12 +29,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         NotificationHelper.createChannel(this)
         ReminderScheduler.ensureScheduled(this)
-        // Hanya saat peluncuran baru, supaya tidak terbuka lagi setelah layar diputar.
         if (savedInstanceState == null) {
             openNotifications.value =
                 intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NOTIFICATIONS, false)
         }
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        )
         setContent {
             FoodshelflifepredictorTheme {
                 AppRoot(

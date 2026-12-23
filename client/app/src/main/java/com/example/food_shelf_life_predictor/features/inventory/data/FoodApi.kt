@@ -28,7 +28,13 @@ import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
 
-class ApiException(val status: Int, override val message: String) : Exception(message)
+class ApiException(
+    val status: Int,
+    override val message: String,
+    val serverMessage: String? = null   // isi error.message dari server, null kalau tidak ada
+) : Exception(message)
+
+private const val MAX_UPLOAD_BYTES = 5L * 1024 * 1024
 
 fun Throwable.toFriendlyMessage(): String {
     android.util.Log.e("FoodApi", "Request gagal", this)
@@ -45,12 +51,16 @@ class FoodApi {
     private val base = ApiConfig.BASE_URL
 
     suspend fun predictImage(file: File): PredictionDto {
+        if (file.length() > MAX_UPLOAD_BYTES) {
+            throw ApiException(413, "Ukuran foto terlalu besar (maksimal 5 MB).")
+        }
         if (ApiConfig.USE_MOCK) {
             delay(2000)
+            throw java.net.ConnectException()
             return PredictionDto(
                 detectedFood = "Tomato",
-                confidence = 0.92,        // coba 0.5 untuk tes sorotan dropdown
-                freshnessScore = 0.85,    // coba 0.2 untuk tes pop-up dan tombol terkunci
+                confidence = 0.45,        // coba 0.5 untuk tes sorotan dropdown
+                freshnessScore = 0.18,    // coba 0.2 untuk tes pop-up dan tombol terkunci
                 storageRecommendations = listOf(
                     StorageRecommendationDto("freezer", 30),
                     StorageRecommendationDto("chiller", 7),
@@ -70,8 +80,8 @@ class FoodApi {
         if (!response.status.isSuccess()) throw response.toApiException()
         return response.body()
     }
-
     suspend fun createFood(request: CreateFoodRequest): FoodDto {
+
         if (ApiConfig.USE_MOCK) {
             delay(600)
             val days = request.estimatedDaysLeft ?: 0
@@ -108,7 +118,7 @@ class FoodApi {
             504 -> "Server AI terlalu lama merespons. Coba lagi."
             else -> serverMessage ?: "Terjadi kesalahan di server (${status.value})."
         }
-        return ApiException(status.value, text)
+        return ApiException(status.value, text, serverMessage)
     }
 
     suspend fun getFoods(): List<FoodDto> {
@@ -123,6 +133,8 @@ class FoodApi {
         if (!response.status.isSuccess()) throw response.toApiException()
     }
 }
+
+
 
 @Serializable
 data class FoodListDto(val data: List<FoodDto>)

@@ -60,6 +60,8 @@ import kotlinx.coroutines.withContext
 import android.Manifest
 import android.os.Build
 import com.example.food_shelf_life_predictor.core.notification.NotificationHelper
+import com.example.food_shelf_life_predictor.features.inventory.components.LoadErrorCard
+import com.example.food_shelf_life_predictor.features.inventory.components.ScanErrorDialog
 
 
 @Composable
@@ -78,6 +80,7 @@ fun InventoryScreen(
     val allFoods by viewModel.allFoods.collectAsState()
     val scanState by scanViewModel.state.collectAsState()
     val hasUnread by notificationsViewModel.hasUnread.collectAsState()
+    val loadFailed by viewModel.loadFailed.collectAsState()
 
     LaunchedEffect(allFoods) { notificationsViewModel.setFoods(allFoods) }
 
@@ -131,14 +134,6 @@ fun InventoryScreen(
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !NotificationHelper.canPost(context)) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-
-    LaunchedEffect(scanState) {
-        (scanState as? ScanState.Error)?.let {
-            snackbarHostState.showSnackbar(it.message)
-            scanViewModel.clearError()
         }
     }
 
@@ -204,12 +199,17 @@ fun InventoryScreen(
 
                 if (foods.isEmpty()) {
                     item {
-                        Text(
-                            "Belum ada makanan di sini",
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
-                        )
+                        if (loadFailed) {
+                            LoadErrorCard(onRetry = viewModel::refresh)
+                        } else {
+                            Text(
+                                "Belum ada makanan di sini",
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
+                            )
+                        }
                     }
                 }
+
 
                 items(foods, key = { it.id }) { item ->
                     FoodItemCard(
@@ -288,7 +288,14 @@ fun InventoryScreen(
     }
 
     when (val s = scanState) {
-        is ScanState.Loading -> ScanLoadingDialog(onCancel = scanViewModel::cancel)
+        is ScanState.Loading -> ScanLoadingDialog(photoPath = s.photoPath, onCancel = scanViewModel::cancel)
+        is ScanState.Error -> ScanErrorDialog(
+            error = s.error,
+            onRetry = scanViewModel::retry,
+            onRetake = { scanViewModel.cancel(); showOptions = true },
+            onManual = scanViewModel::chooseManual,
+            onDismiss = scanViewModel::cancel
+        )
         is ScanState.Result -> PredictionResultSheet(
             state = s,
             onFoodChange = scanViewModel::selectFood,
@@ -299,6 +306,7 @@ fun InventoryScreen(
         )
         else -> Unit
     }
+
 
     if (showSheet) {
         PackagedFoodBottomSheet(
