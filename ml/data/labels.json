@@ -1,0 +1,327 @@
+{
+    "_status": "MVP",
+    "_metadata_notes": "Single Source of Truth: Memetakan 20 kelas klasifikasi Computer Vision dan aturan durasi masa simpan acuan (storage_rules) untuk 3 lokasi simpan (freezer, chiller, pantry).",
+    "food_classes": [
+        "Apple",
+        "Banana",
+        "Beef",
+        "Carrot",
+        "Chicken",
+        "Cucumber",
+        "Mango",
+        "Orange",
+        "Potato",
+        "Tomato"
+    ],
+    "freshness_classes": [
+        "Fresh",
+        "Rotten"
+    ],
+    "evaluation_only_classes": [
+        "SemiFresh"
+    ],
+    "idx_to_class": {
+        "0": "Fresh_Apple",
+        "1": "Fresh_Banana",
+        "2": "Fresh_Beef",
+        "3": "Fresh_Carrot",
+        "4": "Fresh_Chicken",
+        "5": "Fresh_Cucumber",
+        "6": "Fresh_Mango",
+        "7": "Fresh_Orange",
+        "8": "Fresh_Potato",
+        "9": "Fresh_Tomato",
+        "10": "Rotten_Apple",
+        "11": "Rotten_Banana",
+        "12": "Rotten_Beef",
+        "13": "Rotten_Carrot",
+        "14": "Rotten_Chicken",
+        "15": "Rotten_Cucumber",
+        "16": "Rotten_Mango",
+        "17": "Rotten_Orange",
+        "18": "Rotten_Potato",
+        "19": "Rotten_Tomato"
+    },
+    "commodity_metadata": {
+        "Apple": {
+            "category": "Fruit",
+            "fresh_class_idx": 0,
+            "rotten_class_idx": 10,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 240.0,
+                    "baseline_max_days": 240.0,
+                    "baseline_mid_days": 240.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 28.0,
+                    "baseline_max_days": 42.0,
+                    "baseline_mid_days": 35.0,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 21.0,
+                    "baseline_max_days": 21.0,
+                    "baseline_mid_days": 21.0,
+                    "is_recommended": true
+                }
+            }
+        },
+        "Banana": {
+            "category": "Fruit",
+            "fresh_class_idx": 1,
+            "rotten_class_idx": 11,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 60.0,
+                    "baseline_max_days": 90.0,
+                    "baseline_mid_days": 75.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 3.0,
+                    "baseline_max_days": 3.0,
+                    "baseline_mid_days": 3.0,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 2.0,
+                    "baseline_max_days": 5.0,
+                    "baseline_mid_days": 3.5,
+                    "is_recommended": true
+                }
+            }
+        },
+        "Beef": {
+            "category": "Meat",
+            "fresh_class_idx": 2,
+            "rotten_class_idx": 12,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 120.0,
+                    "baseline_max_days": 360.0,
+                    "baseline_mid_days": 240.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 3.0,
+                    "baseline_max_days": 5.0,
+                    "baseline_mid_days": 4.0,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 0.0,
+                    "baseline_max_days": 0.0,
+                    "baseline_mid_days": 0.0,
+                    "is_recommended": false
+                }
+            }
+        },
+        "Carrot": {
+            "category": "Vegetable",
+            "fresh_class_idx": 3,
+            "rotten_class_idx": 13,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 300.0,
+                    "baseline_max_days": 360.0,
+                    "baseline_mid_days": 330.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 14.0,
+                    "baseline_max_days": 21.0,
+                    "baseline_mid_days": 17.5,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 2.0,
+                    "baseline_max_days": 6.0,
+                    "baseline_mid_days": 4.0,
+                    "is_recommended": false
+                }
+            }
+        },
+        "Chicken": {
+            "category": "Poultry",
+            "fresh_class_idx": 4,
+            "rotten_class_idx": 14,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 270.0,
+                    "baseline_max_days": 270.0,
+                    "baseline_mid_days": 270.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 1.0,
+                    "baseline_max_days": 2.0,
+                    "baseline_mid_days": 1.5,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 0.0,
+                    "baseline_max_days": 0.0,
+                    "baseline_mid_days": 0.0,
+                    "is_recommended": false
+                }
+            }
+        },
+        "Cucumber": {
+            "category": "Vegetable",
+            "fresh_class_idx": 5,
+            "rotten_class_idx": 15,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 0.0,
+                    "baseline_max_days": 0.0,
+                    "baseline_mid_days": 0.0,
+                    "is_recommended": false
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 4.0,
+                    "baseline_max_days": 6.0,
+                    "baseline_mid_days": 5.0,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 2.0,
+                    "baseline_max_days": 5.0,
+                    "baseline_mid_days": 3.5,
+                    "is_recommended": false
+                }
+            }
+        },
+        "Mango": {
+            "category": "Fruit",
+            "fresh_class_idx": 6,
+            "rotten_class_idx": 16,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 180.0,
+                    "baseline_max_days": 240.0,
+                    "baseline_mid_days": 210.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 7.0,
+                    "baseline_max_days": 7.0,
+                    "baseline_mid_days": 7.0,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 3.0,
+                    "baseline_max_days": 5.0,
+                    "baseline_mid_days": 4.0,
+                    "is_recommended": true
+                }
+            }
+        },
+        "Orange": {
+            "category": "Fruit",
+            "fresh_class_idx": 7,
+            "rotten_class_idx": 17,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 300.0,
+                    "baseline_max_days": 360.0,
+                    "baseline_mid_days": 330.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 10.0,
+                    "baseline_max_days": 21.0,
+                    "baseline_mid_days": 15.5,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 10.0,
+                    "baseline_max_days": 10.0,
+                    "baseline_mid_days": 10.0,
+                    "is_recommended": true
+                }
+            }
+        },
+        "Potato": {
+            "category": "Vegetable",
+            "fresh_class_idx": 8,
+            "rotten_class_idx": 18,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 300.0,
+                    "baseline_max_days": 360.0,
+                    "baseline_mid_days": 330.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 7.0,
+                    "baseline_max_days": 14.0,
+                    "baseline_mid_days": 10.5,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 30.0,
+                    "baseline_max_days": 60.0,
+                    "baseline_mid_days": 45.0,
+                    "is_recommended": true
+                }
+            }
+        },
+        "Tomato": {
+            "category": "Vegetable",
+            "fresh_class_idx": 9,
+            "rotten_class_idx": 19,
+            "storage_rules": {
+                "freezer": {
+                    "storage_temp": -18.0,
+                    "baseline_min_days": 60.0,
+                    "baseline_max_days": 60.0,
+                    "baseline_mid_days": 60.0,
+                    "is_recommended": true
+                },
+                "chiller": {
+                    "storage_temp": 4.0,
+                    "baseline_min_days": 5.0,
+                    "baseline_max_days": 7.0,
+                    "baseline_mid_days": 6.0,
+                    "is_recommended": true
+                },
+                "pantry": {
+                    "storage_temp": 28.0,
+                    "baseline_min_days": 1.0,
+                    "baseline_max_days": 5.0,
+                    "baseline_mid_days": 3.0,
+                    "is_recommended": true
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,52 @@
+{
+  "metadata": {
+    "description": "Inverse Class Frequency Weights calculated exclusively from Train Set (70%)",
+    "formula": "weight_c = N_total / (K * N_c)",
+    "total_train_samples": 7407,
+    "num_classes": 20
+  },
+  "class_sample_counts": {
+    "Fresh_Apple": 273,
+    "Fresh_Banana": 554,
+    "Fresh_Beef": 173,
+    "Fresh_Carrot": 560,
+    "Fresh_Chicken": 292,
+    "Fresh_Cucumber": 218,
+    "Fresh_Mango": 131,
+    "Fresh_Orange": 560,
+    "Fresh_Potato": 288,
+    "Fresh_Tomato": 560,
+    "Rotten_Apple": 480,
+    "Rotten_Banana": 560,
+    "Rotten_Beef": 134,
+    "Rotten_Carrot": 560,
+    "Rotten_Chicken": 295,
+    "Rotten_Cucumber": 251,
+    "Rotten_Mango": 159,
+    "Rotten_Orange": 402,
+    "Rotten_Potato": 412,
+    "Rotten_Tomato": 545
+  },
+  "weights": {
+    "Fresh_Apple": 1.3566,
+    "Fresh_Banana": 0.6685,
+    "Fresh_Beef": 2.1408,
+    "Fresh_Carrot": 0.6613,
+    "Fresh_Chicken": 1.2683,
+    "Fresh_Cucumber": 1.6989,
+    "Fresh_Mango": 2.8271,
+    "Fresh_Orange": 0.6613,
+    "Fresh_Potato": 1.2859,
+    "Fresh_Tomato": 0.6613,
+    "Rotten_Apple": 0.7716,
+    "Rotten_Banana": 0.6613,
+    "Rotten_Beef": 2.7638,
+    "Rotten_Carrot": 0.6613,
+    "Rotten_Chicken": 1.2554,
+    "Rotten_Cucumber": 1.4755,
+    "Rotten_Mango": 2.3292,
+    "Rotten_Orange": 0.9213,
+    "Rotten_Potato": 0.8989,
+    "Rotten_Tomato": 0.6795
+  }
+}

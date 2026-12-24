@@ -1,0 +1,99 @@
+# Sprint 2 Functional UAT Checklist & Sign-off (#35–#38)
+
+**Target Alur:** Android Jetpack Compose → Ktor (Port 8080) → FastAPI (Port 8000) → PostgreSQL  
+**Referensi Kontrak:** `docs/api-contract.md`  
+**Reviewer (PO):** `@samuelsamuel026`  
+**Tanggal Eksekusi:** YYYY-MM-DD  
+
+---
+
+## 1. Pre-Condition (Wajib Terpenuhi Sebelum Eksekusi)
+- [ ] Service PostgreSQL aktif dan tabel inventory bersih dari *dummy/mock data* Sprint 1.
+- [ ] Service FastAPI (`#15`, `#36`) aktif di `Port 8000` dengan model produksi (`#14`).
+- [ ] Service Ktor (`#37`) aktif di `Port 8080` dan mengarah ke FastAPI asli (bukan *mock*).
+- [ ] Build Android (`#35`) terhubung ke endpoint Ktor live.
+
+---
+
+## 2. Skenario Uji Fungsional (Gherkin)
+
+### A. Happy Path — Prediksi & Simpan Inventory
+**TC-01: Prediksi Normal & Penyimpanan ke PostgreSQL**
+- **Given** pengguna berada di layar CameraX Scanner dengan layanan live aktif
+- **When** pengguna memindai foto valid (JPG/PNG, <= 5 MB) dari komoditas resmi dan memilih zona penyimpanan (`chiller` / `freezer` / `pantry`)
+- **Then** FastAPI mengembalikan `freshness_score >= 0.30` dan `confidence >= 0.60`, layar konfirmasi menampilkan estimasi umur simpan sesuai `docs/api-contract.md`, dan klik **Simpan** memanggil `POST /api/v1/foods` hingga item muncul di daftar inventory.
+
+**Matriks Cakupan 10 Komoditas & 3 Zona (Happy Path — `baseline_duration > 0`)**:
+- [ ] **Apple** — Zona: `pantry` (Baseline: 21 hari) | Status: `[PASS/FAIL]`
+- [ ] **Banana** — Zona: `pantry` (Baseline: 4 hari) | Status: `[PASS/FAIL]`
+- [ ] **Beef** — Zona: `chiller` (Baseline: 4 hari) | Status: `[PASS/FAIL]`
+- [ ] **Carrot** — Zona: `chiller` (Baseline: 18 hari) | Status: `[PASS/FAIL]`
+- [ ] **Chicken** — Zona: `freezer` (Baseline: 270 hari) | Status: `[PASS/FAIL]`
+- [ ] **Cucumber** — Zona: `chiller` (Baseline: 5 hari) | Status: `[PASS/FAIL]`
+- [ ] **Mango** — Zona: `freezer` (Baseline: 210 hari) | Status: `[PASS/FAIL]`
+- [ ] **Orange** — Zona: `pantry` (Baseline: 10 hari) | Status: `[PASS/FAIL]`
+- [ ] **Potato** — Zona: `pantry` (Baseline: 45 hari) | Status: `[PASS/FAIL]`
+- [ ] **Tomato** — Zona: `freezer` (Baseline: 60 hari) | Status: `[PASS/FAIL]`
+
+---
+
+### B. Critical Edge Cases — Urutan Logika Threshold
+**TC-02: Prioritas Spoilage Gate (`freshness_score < 0.30`) di Atas Confidence Gate (`< 0.60`)**
+- **Given** foto bahan pangan busuk menghasilkan `freshness_score < 0.30` DAN `confidence < 0.60` secara bersamaan
+- **When** respons diterima oleh Ktor dan dirender di Android
+- **Then** sistem WAJIB menampilkan peringatan bahan busuk (*Spoilage Alert*) dan menonaktifkan tombol **Simpan** terlebih dahulu, **TANPA** memunculkan *dropdown* koreksi manual.
+- **Status:** `[PASS/FAIL]` | **Bukti (Screenshot/Log):** `[Link]`
+
+**TC-03: Confidence Gate (Bahan Layak, AI Ragu)**
+- **Given** hasil prediksi mengembalikan `freshness_score >= 0.30` DAN `confidence < 0.60`
+- **When** layar konfirmasi AI ditampilkan
+- **Then** *dropdown* koreksi manual komoditas muncul, pengguna dapat memilih komoditas yang benar, dan tombol **Simpan** aktif untuk menyimpan ke `/api/v1/foods`.
+- **Status:** `[PASS/FAIL]` | **Bukti (Screenshot/Log):** `[Link]`
+
+**TC-04: Zona Penyimpanan Tidak Disarankan (`baseline_duration = 0 hari`)**
+- **Given** pengguna memindai bahan pangan segar (`freshness_score >= 0.30` dan `confidence >= 0.60`) dari salah satu kombinasi terlarang USDA:
+  - `Beef` atau `Chicken` pada zona `pantry` (28°C)
+  - `Cucumber` atau `Orange` pada zona `freezer` (-18°C)
+- **When** FastAPI melakukan *lookup* dan inferensi XGBoost (`shelflife_regressor.json`) lalu mengembalikan respons ke Ktor dan Android
+- **Then** sistem mengembalikan `estimated_days_left = 0` (tidak bernilai negatif dan tidak menyebabkan *divide-by-zero/crash*), DAN layar konfirmasi Android menampilkan peringatan eksplisit bahwa zona penyimpanan tersebut tidak disarankan untuk komoditas terpilih.
+- **Matriks Verifikasi 4 Kombinasi:**
+  - [ ] `Beef` + `pantry` -> `0 hari` + Peringatan tampil | Status: `[PASS/FAIL]`
+  - [ ] `Chicken` + `pantry` -> `0 hari` + Peringatan tampil | Status: `[PASS/FAIL]`
+  - [ ] `Cucumber` + `freezer` -> `0 hari` + Peringatan tampil | Status: `[PASS/FAIL]`
+  - [ ] `Orange` + `freezer` -> `0 hari` + Peringatan tampil | Status: `[PASS/FAIL]`
+- **Bukti (Screenshot/Log):** `[Link]`
+
+---
+
+### C. Negative Paths — Validasi Input & Fault Tolerance
+**TC-04: Unggah Foto > 5 MB**
+- **Given** pengguna memilih/mengirim file gambar berukuran > 5 MB
+- **When** request dikirim ke endpoint prediksi
+- **Then** sistem menolak sebelum diproses FastAPI (HTTP `413` / validasi klien) dan menampilkan pesan error batas ukuran file.
+- **Status:** `[PASS/FAIL]`
+
+**TC-05: Unggah File Non-Gambar**
+- **Given** request dikirim dengan file `.pdf`, `.txt`, atau MIME type non-gambar
+- **When** Ktor/FastAPI memvalidasi payload
+- **Then** sistem menolak dengan HTTP `400` atau `415` tanpa *unhandled exception*.
+- **Status:** `[PASS/FAIL]`
+
+**TC-06: Layanan AI Mati (`503 Service Unavailable`)**
+- **Given** service FastAPI (`Port 8000`) dimatikan
+- **When** Android mengirim foto ke Ktor (`Port 8080`)
+- **Then** Ktor mengembalikan HTTP `503` dan Android menampilkan pesan *fallback* ramah pengguna tanpa *force close*.
+- **Status:** `[PASS/FAIL]`
+
+**TC-07: AI Inference Timeout (`504 Gateway Timeout`)**
+- **Given** respons FastAPI disimulasikan melebihi batas *timeout* Ktor
+- **When** request prediksi berjalan
+- **Then** Ktor mengembalikan HTTP `504` dan Android menyediakan opsi coba lagi (*retry*).
+- **Status:** `[PASS/FAIL]`
+
+---
+
+## 3. Audit Bukti PR & Dual Gate Sign-off
+- [ ] **#35 (Frontend Android):** PR `[Link]` | No Mock Data: `[ ]` | Tech Review: `[ ]` | Functional PO: `[ ]`
+- [ ] **#36 / #14 / #15 (ML & FastAPI):** PR `[Link]` | No Mock Data: `[ ]` | Tech Review: `[ ]` | Functional PO: `[ ]`
+- [ ] **#37 (Backend Ktor):** PR `[Link]` | No Mock Data: `[ ]` | Tech Review: `[ ]` | Functional PO: `[ ]`
+- [ ] **#38 (QA):** PR `[Link]` | Laporan Uji di `docs/testing/`: `[ ]` | Tech Review: `[ ]` | Functional PO: `[ ]`

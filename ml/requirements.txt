@@ -1,0 +1,36 @@
+# Python version 3.11.9
+
+# --- 1. INTERNAL API SERVER (Sesuai API Contract: Port 8000) ===
+fastapi==0.110.2
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9      # Wajib untuk menerima upload file citra (multipart/form-data)
+pydantic==2.7.1
+
+# --- 2. Image Preprocessing & Computer Vision Tahap 1 (MobileNetV3) ---
+Pillow==10.3.0               # Standardisasi RGB & penanganan orientasi EXIF
+torch==2.2.2                 # Runtime PyTorch MobileNetV3-Small
+torchvision==0.17.2          # Pipeline transformasi (Resize 224, CenterCrop, Normalize)
+
+# --- 3. Shelf-Life Estimation / Regresi Tahap 2 (XGBoost) ---
+numpy>=1.24.3,<2.0.0         # Wajib NumPy 1.x untuk kompatibilitas C-API dengan PyTorch 2.2.2
+pandas==2.2.2                # Membaca shelflife_lookup.csv & menyusun input DataFrame
+scikit-learn==1.4.2          # Wajib untuk memuat ColumnTransformer & OneHotEncoder dalam .joblib
+xgboost==2.0.3               # Wajib untuk memuat model XGBRegressor dalam .joblib
+joblib==1.4.2                # Memuat artefak shelflife_regressor.joblib
+onnx==1.16.0                 # Serialisasi format ONNX untuk torch.onnx.export (versi 1.16.0 kompatibel dengan NumPy 1.x)
+onnxruntime==1.17.3          # Runtime inferensi CPU berkecepatan tinggi untuk model .onnx
+
+
+# --- 4. Pelatihan & Augmentasi Citra Lanjutan ---
+albumentations==1.4.3
+opencv-python-headless==4.9.0.80
+
+# --- 5. Testing & QA ---
+pytest==8.2.0
+httpx==0.27.0
+
+# --- 6. Eksperimen Jupyter Notebook & Visualisasi ---
+ipykernel==7.4.0
+matplotlib==3.8.4
+seaborn==0.13.2
+tqdm==4.66.4

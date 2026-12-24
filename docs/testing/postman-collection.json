@@ -1,0 +1,583 @@
+{
+  "info": {
+    "_postman_id": "c662751a-1e7b-4067-b89e-179bad5ee723",
+    "name": "Food Management API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59299796",
+    "_collection_link": "https://go.postman.co/collection/59299796-c662751a-1e7b-4067-b89e-179bad5ee723?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01. Health Check",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Health response is valid\", function () {\r\n    const res = pm.response.json();\r\n    pm.expect(res.status).to.eql(\"ok\");\r\n    pm.expect(res).to.have.property(\"service\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Prediction",
+      "item": [
+        {
+          "name": "Predict Image - Valid Image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Prediction returns 3 storage recommendations\", function () {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "    pm.expect(response).to.have.property(\"detected_food\");",
+                  "    pm.expect(response).to.have.property(\"confidence\");",
+                  "    pm.expect(response).to.have.property(\"freshness_score\");",
+                  "",
+                  "    pm.expect(response.storage_recommendations).to.have.lengthOf(3);",
+                  "",
+                  "    const locations = response.storage_recommendations",
+                  "        .map(item => item.storage_location);",
+                  "",
+                  "    pm.expect(locations).to.have.members([",
+                  "        \"freezer\",",
+                  "        \"chiller\",",
+                  "        \"pantry\"",
+                  "    ]);",
+                  "});",
+                  "",
+                  "pm.test(\"All estimated days are valid\", function () {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "    response.storage_recommendations.forEach(item => {",
+                  "        pm.expect(item.estimated_days_left).to.be.a(\"number\");",
+                  "        pm.expect(item.estimated_days_left).to.be.at.least(0);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": [
+                    "/D:/CAWU 4/SOFTWARE ENGINEERING/food-shelf-life-predictor/qa_sample/Rotten_Chicken_5.jpg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/prediction/predict-image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "prediction",
+                "predict-image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Predict Image - Missing Image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/prediction/predict-image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "prediction",
+                "predict-image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Predict Image - Invalid Image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": [
+                    "/D:/CAWU 4/SOFTWARE ENGINEERING/api-contract.md.pdf"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/prediction/predict-image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "prediction",
+                "predict-image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Predict Image - Oversized Image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": [
+                    "/D:/CAWU 4/SOFTWARE ENGINEERING/IMG BIG SIZEEE.jpeg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/prediction/predict-image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "prediction",
+                "predict-image"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Food Management",
+      "item": [
+        {
+          "name": "Create Food",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "",
+                  "// Simpan ID paling atas menggunakan collectionVariables agar selalu terbaca di Newman CI",
+                  "if (res && res.id) {",
+                  "    pm.collectionVariables.set(\"food_id\", res.id);",
+                  "}",
+                  "",
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Created food matches schema and calculates expiry\", function () {",
+                  "    pm.expect(res).to.have.property(\"id\");",
+                  "    pm.expect(res.name).to.eql(\"Tomato\");",
+                  "    pm.expect(res.storage_location).to.eql(\"chiller\");",
+                  "    pm.expect(res.expiry_date).to.eql(pm.collectionVariables.get(\"expected_expiry\"));",
+                  "    pm.expect(res.days_left).to.eql(6);",
+                  "    pm.expect(res.status).to.eql(\"fresh\");",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const days = 6; // samakan dengan estimated_days_left di Body",
+                  "const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);",
+                  "const exp = new Date(today + \"T00:00:00Z\");",
+                  "exp.setUTCDate(exp.getUTCDate() + days);",
+                  "",
+                  "pm.collectionVariables.set(\"today\", today);",
+                  "pm.collectionVariables.set(\"expected_expiry\", exp.toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Tomato\",\r\n  \"storage_location\": \"chiller\",\r\n  \"storage_date\": \"{{today}}\",\r\n  \"freshness_score\": 0.30,\r\n  \"estimated_days_left\": 6\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Foods",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Items follow Sprint 3 urgency status thresholds\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.data).to.be.an(\"array\");",
+                  "    res.data.forEach(item => {",
+                  "        if (item.days_left <= 2) {",
+                  "            pm.expect(item.status).to.be.oneOf([\"expired\", \"critical\"]);",
+                  "        } else if (item.days_left <= 5) {",
+                  "            pm.expect(item.status).to.eql(\"expiring_soon\");",
+                  "        } else {",
+                  "            pm.expect(item.status).to.eql(\"fresh\");",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Food by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Returned food ID matches requested food_id\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.id).to.eql(pm.collectionVariables.get(\"food_id\"));",
+                  "    pm.expect(res).to.have.property(\"name\");",
+                  "    pm.expect(res).to.have.property(\"storage_location\");",
+                  "    pm.expect(res).to.have.property(\"expiry_date\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods/{{food_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods",
+                "{{food_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Food",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Food updated and expiry date recalculated\", function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.storage_location).to.eql(\"freezer\");",
+                  "    pm.expect(res.estimated_days_left).to.eql(60);",
+                  "    pm.expect(res.expiry_date).to.eql(pm.collectionVariables.get(\"expected_update_expiry\"));",
+                  "    pm.expect(res.status).to.eql(\"fresh\");",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const updatedDays = 60;",
+                  "const today = pm.collectionVariables.get(\"today\") || new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);",
+                  "const exp = new Date(today + \"T00:00:00Z\");",
+                  "exp.setUTCDate(exp.getUTCDate() + updatedDays);",
+                  "",
+                  "pm.collectionVariables.set(\"expected_update_expiry\", exp.toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"storage_location\": \"freezer\",\r\n  \"estimated_days_left\": 60\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods/{{food_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods",
+                "{{food_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Food",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", function () {\r\n    pm.response.to.have.status(204);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods/{{food_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods",
+                "{{food_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Error Handling",
+      "item": [
+        {
+          "name": "Food - Invalid ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods/abc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods",
+                "abc"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Food - Invalid Data",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Tomato\",\r\n  \"storage_location\": \"chiller\",\r\n  \"storage_date\": \"{{today}}\",\r\n  \"freshness_score\": 0.29,\r\n  \"estimated_days_left\":2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Food - Unsupported Commodity Name",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Susu UHT\",\r\n  \"storage_location\": \"chiller\",\r\n  \"storage_date\": \"{{today}}\",\r\n  \"freshness_score\": 0.85,\r\n  \"estimated_days_left\":2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "foods"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Integration Testing",
+      "item": [
+        {
+          "name": "Prediction to Save Food",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save Food to Catalog",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

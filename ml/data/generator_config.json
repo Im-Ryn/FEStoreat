@@ -1,0 +1,47 @@
+{
+  "random_seed": 42,
+  "samples_per_scenario": 800,
+  "total_scenarios_count": 30,
+  "total_samples_count": 24000,
+  "split_counts": {
+    "train": 16800,
+    "val": 3600,
+    "test": 3600
+  },
+  "baseline_feature_strategy": "baseline_mid_days_only",
+  "max_triangular_deviation_ratio": 0.1,
+  "anomaly_rate": 0.08,
+  "noise_std_dev": 0.08,
+  "q10_coefficients": {
+    "Meat": 2.8,
+    "Poultry": 2.8,
+    "Fruit": 2.0,
+    "Vegetable": 2.0,
+    "default": 2.2
+  },
+  "formula_parameters": {
+    "rotten_threshold": 0.3,
+    "decay_power_exponent": 1.1,
+    "max_triangular_deviation_ratio": 0.1,
+    "noise_std_dev": 0.08,
+    "noise_clip_range": [
+      -0.25,
+      0.25
+    ],
+    "animal_danger_zone_temp_celsius": 10.0,
+    "temperature_factor_clip_bounds": {
+      "chiller": [
+        0.25,
+        1.25
+      ],
+      "freezer": [
+        0.6,
+        1.15
+      ],
+      "pantry": [
+        0.35,
+        1.3
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# Paket untuk menjalankan ML service di Docker (tanpa notebook/training).
+# Versi harus sama dengan requirements.txt tim.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Server API
+fastapi==0.110.2
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+pydantic==2.7.1
+
+# Tahap 1: computer vision (versi CPU, tanpa CUDA)
+torch==2.2.2+cpu
+torchvision==0.17.2+cpu
+Pillow==10.3.0
+numpy==1.26.4
+onnx==1.16.0
+onnxruntime==1.17.3
+
+# Tahap 2: regresi (dibutuhkan untuk membuka shelflife_regressor.joblib)
+pandas==2.2.2
+scikit-learn==1.4.2
+xgboost==2.0.3
+joblib==1.4.2

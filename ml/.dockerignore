@@ -1,0 +1,14 @@
+# Tidak dibutuhkan saat server berjalan
+notebooks/
+data/raw/
+data/processed/
+
+# Model dipasang lewat volume read-only, jangan disalin ke image
+models/
+
+# Sampah Python/Jupyter
+**/__pycache__/
+.ipynb_checkpoints/
+
+# Jangan pernah masuk image
+.env
