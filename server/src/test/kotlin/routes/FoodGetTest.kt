@@ -4,7 +4,6 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import java.time.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,12 +19,12 @@ class FoodGetTest {
     fun setUp() = cleanFoods()
 
     private fun foodBody(name: String, location: String, storedDaysAgo: Long, days: Int): String {
-        val storageDate = LocalDate.now().minusDays(storedDaysAgo)
+        val storageDate = todayJakarta().minusDays(storedDaysAgo)
         return """{"name":"$name","storage_location":"$location","freshness_score":0.85,
             "storage_date":"$storageDate","estimated_days_left":$days}"""
     }
 
-    // Tomato: 10 days left (fresh), Banana: 2 days left (expiring_soon), Chicken: -3 days (expired)
+    // Tomato: 10 days left (fresh), Banana: 2 days left (critical), Chicken: -3 days (expired)
     private suspend fun ApplicationTestBuilder.seedThree() {
         postFood(foodBody("Tomato", "chiller", 0, 10))
         postFood(foodBody("Banana", "pantry", 0, 2))
@@ -94,9 +93,11 @@ class FoodGetTest {
     @Test
     fun `filter by status returns only matching foods`() = withApp {
         seedThree()
+        postFood(foodBody("Carrot", "chiller", 0, 4))
         val expected = mapOf(
             "fresh" to "Tomato",
-            "expiring_soon" to "Banana",
+            "expiring_soon" to "Carrot",
+            "critical" to "Banana",
             "expired" to "Chicken"
         )
 

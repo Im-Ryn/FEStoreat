@@ -1,8 +1,6 @@
 package com.storeat.exception
 
-import io.ktor.http.HttpMessage
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.application.Application
 
 open class AppException(
     val status: HttpStatusCode,
@@ -33,3 +31,12 @@ class MlServiceUnavailableException(message: String="Layanan ML tidak dapat dihu
 
 class MlServiceTimeoutException(message: String="Layanan ML tidak merespons tepat waktu"):
         AppException(HttpStatusCode.GatewayTimeout, "ML_SERVICE_TIMEOUT",message)
+
+class UnauthorizedException(message: String = "Token tidak valid atau sudah kedaluwarsa"):
+        AppException(HttpStatusCode.Unauthorized, "UNAUTHORIZED", message)
+
+class InvalidCredentialsException(message: String = "Email atau kata sandi salah"):
+        AppException(HttpStatusCode.Unauthorized, "INVALID_CREDENTIALS", message)
+
+class EmailAlreadyExistsException(message: String = "Email sudah terdaftar"):
+        AppException(HttpStatusCode.Conflict, "EMAIL_ALREADY_EXISTS", message)

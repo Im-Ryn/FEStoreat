@@ -13,7 +13,7 @@ import com.storeat.exception.ImageTooLargeException
 import io.ktor.server.request.contentLength
 
 fun Route.predictionRoutes(predictionService: PredictionService){
-    post ("api/v1/prediction/predict-image"){
+    post("/api/v1/prediction/predict-image") {
         val size = call.request.contentLength()
         if(size != null && size > PredictionService.MAX_IMAGE_BYTES + 64*1024) throw ImageTooLargeException()
         var image: ByteArray? = null

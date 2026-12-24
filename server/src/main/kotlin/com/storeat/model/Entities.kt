@@ -33,3 +33,15 @@ data class ShelfLife(val freezer: Int, val chiller: Int, val pantry: Int) {
         StorageZone.PANTRY -> pantry
     }
 }
+
+data class User(
+    val id: UUID,
+    val name: String,
+    val email: String,
+    val passwordHash: String,
+    val createdAt: Instant,
+    val updatedAt: Instant
+) {
+    override fun toString(): String =
+        "User(id=$id, name=$name, email=$email, passwordHash=[REDACTED], createdAt=$createdAt, updatedAt=$updatedAt)"
+}

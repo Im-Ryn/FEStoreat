@@ -27,8 +27,9 @@ class FoodService(
     fun addFood(request: CreateFoodRequest): FoodResponse{
         val rawName = request.name?.trim()
         if (rawName.isNullOrEmpty()) throw ValidationException("Harus ada input nama")
-        val name = FoodCatalog.canonical(rawName)
-            ?: listFoodName()
+        if (rawName.length > MAX_NAME_LENGTH) {
+            throw ValidationException("name maksimal $MAX_NAME_LENGTH karakter")
+        }
 
         val rawLocation = request.storageLocation
             ?: throw ValidationException("storage_location dibutuhkan")
@@ -43,18 +44,25 @@ class FoodService(
             throw ValidationException("storage_date harus menggunakan format YYYY-MM-DD")
         }
 
-        val rawScore = request.freshnessScore
-            ?: throw ValidationException("freshness_score wajib diisi")
-        if (rawScore !in 0.0..1.0){
-            throw ValidationException("freshness_score harus diantara 0 dan 1")
+        val score = request.freshnessScore?.let { rawScore ->
+            if (rawScore !in 0.0..1.0){
+                throw ValidationException("freshness_score harus diantara 0 dan 1")
+            }
+            if (rawScore < ShelfLifeService.MIN_FRESHNESS_SCORE){
+                throw ValidationException(
+                    "Makanan sudah tidak layak simpan (freshness_score di bawah ${ShelfLifeService.MIN_FRESHNESS_SCORE})"
+                )
+            }
+            // The column is DECIMAL(4,3); round here so the POST reply matches what GET reads back.
+            BigDecimal.valueOf(rawScore).setScale(3, RoundingMode.HALF_UP).toDouble()
         }
-        if (rawScore < ShelfLifeService.MIN_FRESHNESS_SCORE){
-            throw ValidationException(
-                "Makanan sudah tidak layak simpan (freshness_score di bawah ${ShelfLifeService.MIN_FRESHNESS_SCORE})"
-            )
+
+        // PO #1: packaged foods (freshness_score == null) allow free names; AI fresh foods must use the 10 official classes.
+        val name = if (score == null) {
+            rawName
+        } else {
+            FoodCatalog.canonical(rawName) ?: listFoodName()
         }
-        // The column is DECIMAL(4,3); round here so the POST reply matches what GET reads back.
-        val score = BigDecimal.valueOf(rawScore).setScale(3, RoundingMode.HALF_UP).toDouble()
 
         val estimatedDays = request.estimatedDaysLeft?: throw ValidationException("estimated_days_left wajib diisi")
         if (estimatedDays < 0) throw ValidationException("estimated_days_left tidak boleh negatif")
@@ -117,11 +125,15 @@ class FoodService(
             null -> {}
             "fresh" -> expiryFrom = today.plusDays(ShelfLifeService.EXPIRING_SOON_DAYS + 1L)
             "expiring_soon" -> {
-                expiryFrom = today.plusDays(1)
+                expiryFrom = today.plusDays(ShelfLifeService.CRITICAL_DAYS + 1L)
                 expiryTo = today.plusDays(ShelfLifeService.EXPIRING_SOON_DAYS.toLong())
             }
+            "critical" -> {
+                expiryFrom = today.plusDays(1)
+                expiryTo = today.plusDays(ShelfLifeService.CRITICAL_DAYS.toLong())
+            }
             "expired" -> expiryTo = today
-            else -> throw ValidationException("Status harus diantara fresh, expiring_soon, expired")
+            else -> throw ValidationException("Status harus diantara fresh, expiring_soon, critical, expired")
         }
 
         val result = repository.findAll(
@@ -138,11 +150,13 @@ class FoodService(
     fun updateFood(rawId: String, request: UpdateFoodRequest): FoodResponse{
         val id = parseId(rawId)
 
-        val newName = request.name?.let {raw ->
+        val trimmedName = request.name?.let { raw ->
             val trimmed = raw.trim()
-            if(trimmed.isEmpty()) throw ValidationException("name tidak boleh kosong")
-            FoodCatalog.canonical(trimmed)
-                ?: listFoodName()
+            if (trimmed.isEmpty()) throw ValidationException("name tidak boleh kosong")
+            if (trimmed.length > MAX_NAME_LENGTH) {
+                throw ValidationException("name maksimal $MAX_NAME_LENGTH karakter")
+            }
+            trimmed
         }
 
         val newLocation = request.storageLocation?.let{
@@ -156,11 +170,19 @@ class FoodService(
             throw ValidationException("estimated_days_left maksimal ${ShelfLifeService.MAX_ESTIMATED_DAYS}")
         }
 
-        if (newName == null && newLocation == null && newDays == null){
+        if (trimmedName == null && newLocation == null && newDays == null){
             throw ValidationException("Kirim minimal satu field: name, storage_location, atau estimated_days_left")
         }
 
         val current = repository.findById(id)?: throw NotFoundException()
+
+        val newName = trimmedName?.let { name ->
+            if (current.freshnessScore == null) {
+                name
+            } else {
+                FoodCatalog.canonical(name) ?: listFoodName()
+            }
+        }
 
         // Contract 3.6: an estimate belongs to one location, so a new location needs its own estimate.
         if (newLocation != null && newLocation != current.storageLocation && newDays == null) {
@@ -194,5 +216,9 @@ class FoodService(
 
     private fun listFoodName(): Nothing {
         throw ValidationException("name harus salah satu dari: ${FoodCatalog.NAMES.joinToString(", ")}")
+    }
+
+    companion object {
+        const val MAX_NAME_LENGTH = 100
     }
 }

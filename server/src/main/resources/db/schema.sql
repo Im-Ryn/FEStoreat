@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS foods (
      updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
+ALTER TABLE foods
+    ALTER COLUMN created_at SET DEFAULT now(),
+    ALTER COLUMN updated_at SET DEFAULT now();
+
 ALTER TABLE foods DROP CONSTRAINT IF EXISTS foods_storage_location_check;
 UPDATE foods SET storage_location = 'pantry' WHERE storage_location = 'room';
 ALTER TABLE foods ADD CONSTRAINT foods_storage_location_check
@@ -23,6 +27,10 @@ ALTER TABLE foods DROP CONSTRAINT IF EXISTS foods_freshness_min_check;
 ALTER TABLE foods ADD CONSTRAINT foods_freshness_min_check
     CHECK (freshness_score >= 0.30) NOT VALID;
 
+ALTER TABLE foods DROP CONSTRAINT IF EXISTS foods_name_allowed_check;
+ALTER TABLE foods ADD CONSTRAINT foods_name_allowed_check
+    CHECK (freshness_score IS NULL OR name IN ('Apple', 'Banana', 'Beef', 'Carrot', 'Chicken',
+                    'Cucumber', 'Mango', 'Orange', 'Potato', 'Tomato')) NOT VALID;
 
 CREATE TABLE IF NOT EXISTS shelf_life_rules (
     food_name    VARCHAR(100) PRIMARY KEY,
@@ -31,22 +39,46 @@ CREATE TABLE IF NOT EXISTS shelf_life_rules (
     pantry_days  INTEGER NOT NULL CHECK (pantry_days >= 0)
 );
 
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'shelf_life_rules'
+          AND column_name = 'room_days'
+    ) THEN
+        ALTER TABLE shelf_life_rules RENAME COLUMN room_days TO pantry_days;
+    END IF;
+END $$;
+
 DELETE FROM shelf_life_rules
 WHERE food_name NOT IN ('apple', 'banana', 'beef', 'carrot', 'chicken',
                         'cucumber', 'mango', 'orange', 'potato', 'tomato');
 
+-- Baseline values follow ml/data/labels.json (half-day values floored for food safety).
 INSERT INTO shelf_life_rules (food_name, freezer_days, chiller_days, pantry_days) VALUES
-    ('apple',     240,   35, 21),
-    ('banana',    75,  3,  3.5),
-    ('beef', 240, 4,  0),
-    ('carrot',    330, 17.5,  4),
-    ('chicken',  240,  1.5,  0),
-    ('cucumber',  0, 5, 3.5),
-    ('mango', 210, 7,  4),
-    ('orange',  330,  15.5,  10),
-    ('potato',   330, 10.5, 45),
+    ('apple',    240, 35, 21),
+    ('banana',    75,  3,  3),
+    ('beef',     240,  4,  0),
+    ('carrot',   330, 17,  4),
+    ('chicken',  270,  1,  0),
+    ('cucumber',   0,  5,  3),
+    ('mango',    210,  7,  4),
+    ('orange',   330, 15, 10),
+    ('potato',   330, 10, 45),
     ('tomato',    60,  6,  3)
 ON CONFLICT (food_name) DO UPDATE SET
-  freezer_days = EXCLUDED.freezer_days,
-  chiller_days = EXCLUDED.chiller_days,
-  pantry_days    = EXCLUDED.pantry_days;
+    freezer_days = EXCLUDED.freezer_days,
+    chiller_days = EXCLUDED.chiller_days,
+    pantry_days  = EXCLUDED.pantry_days;
+
+CREATE TABLE IF NOT EXISTS users (
+    id            UUID         PRIMARY KEY,
+    name          VARCHAR(100) NOT NULL CHECK (length(trim(name)) > 0),
+    email         VARCHAR(255) NOT NULL CHECK (length(trim(email)) > 0),
+    password_hash TEXT         NOT NULL,
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (lower(email));

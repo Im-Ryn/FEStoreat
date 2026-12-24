@@ -11,12 +11,18 @@ import io.ktor.server.testing.testApplication
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.cio.CIO
 import java.sql.DriverManager
+import java.time.LocalDate
+import java.time.ZoneId
 import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-private fun testConnection() = DriverManager.getConnection(
+private val JAKARTA_ZONE: ZoneId = ZoneId.of("Asia/Jakarta")
+
+fun todayJakarta(): LocalDate = LocalDate.now(JAKARTA_ZONE)
+
+fun testConnection() = DriverManager.getConnection(
     System.getenv("DB_URL") ?: error("DB_URL is not set"),
     System.getenv("DB_USER") ?: error("DB_USER is not set"),
     System.getenv("DB_PASSWORD") ?: error("DB_PASSWORD is not set")
@@ -26,9 +32,24 @@ private fun testConnection() = DriverManager.getConnection(
     }
 }
 
+fun applySchema() {
+    val sql = object {}.javaClass.getResource("/db/schema.sql")!!.readText()
+    testConnection().use { conn ->
+        conn.createStatement().use { it.execute(sql) }
+    }
+}
+
 fun cleanFoods() {
+    applySchema()
     testConnection().use { conn ->
         conn.createStatement().use { it.execute("DELETE FROM foods") }
+    }
+}
+
+fun cleanUsers() {
+    applySchema()
+    testConnection().use { conn ->
+        conn.createStatement().use { it.execute("DELETE FROM users") }
     }
 }
 

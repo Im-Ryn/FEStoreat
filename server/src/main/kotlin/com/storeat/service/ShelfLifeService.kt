@@ -19,12 +19,14 @@ class ShelfLifeService(private val clock: Clock = Clock.system(ZoneId.of("Asia/J
 
     fun status(daysLeft: Int): FoodStatus = when{
         daysLeft <= 0 -> FoodStatus.EXPIRED
+        daysLeft <= CRITICAL_DAYS -> FoodStatus.CRITICAL
         daysLeft <= EXPIRING_SOON_DAYS -> FoodStatus.EXPIRING_SOON
         else -> FoodStatus.FRESH
     }
 
     companion object{
-        const val EXPIRING_SOON_DAYS = 3
+        const val CRITICAL_DAYS = 2
+        const val EXPIRING_SOON_DAYS = 5
         // Bigger values push expiry_date past Postgres's DATE limit and turn a 422 into a 500.
         const val MAX_ESTIMATED_DAYS = 3650
         // Below this the DL model treats the food as spoiled (is_spoiled), so it may not be stored.

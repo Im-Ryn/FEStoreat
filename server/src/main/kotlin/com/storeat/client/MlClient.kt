@@ -6,6 +6,7 @@ import com.storeat.exception.MlServiceUnavailableException
 import com.storeat.model.PredictionResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
@@ -15,6 +16,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import java.io.IOException
 import java.nio.channels.UnresolvedAddressException
@@ -36,7 +38,7 @@ class MlClient(engine: HttpClientEngine, private val baseUrl: String) {
     suspend fun predict(image: ByteArray, contentType: ContentType): PredictionResponse {
         val (status, text) = try {
             val response = http.submitFormWithBinaryData(
-                url = "$baseUrl/internal/v1/predictions/predict-image",
+                url = "${baseUrl.trimEnd('/')}/internal/v1/predictions/predict-image",
                 formData = formData {
                     append("image",image, Headers.build {
                         append(HttpHeaders.ContentType, contentType.toString())
@@ -47,11 +49,16 @@ class MlClient(engine: HttpClientEngine, private val baseUrl: String) {
             response.status to response.bodyAsText()
         }catch (e: HttpRequestTimeoutException){
             throw MlServiceTimeoutException()
+        }catch (e: ConnectTimeoutException){
+            throw MlServiceTimeoutException()
         }catch (e: SocketTimeoutException){
             throw MlServiceTimeoutException()
         }catch (e: IOException){
             throw MlServiceUnavailableException()
         }catch (e: UnresolvedAddressException){
+            throw MlServiceUnavailableException()
+        }
+        if (status == HttpStatusCode.ServiceUnavailable) {
             throw MlServiceUnavailableException()
         }
         if(!status.isSuccess()) {

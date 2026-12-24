@@ -7,7 +7,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import java.time.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,7 @@ class SecurityTest {
 
     private fun foodBody(name: String) =
         """{"name":"$name","storage_location":"chiller","freshness_score":0.85,
-            "storage_date":"${LocalDate.now()}","estimated_days_left":7}"""
+            "storage_date":"${todayJakarta()}","estimated_days_left":7}"""
 
     @Test
     fun `sql injection in a filter is rejected and the table survives`() = withApp {
@@ -57,7 +56,7 @@ class SecurityTest {
             setBody(
                 """{"id":"00000000-0000-0000-0000-000000000001","expiry_date":"2099-01-01",
                     "name":"Tomato","storage_location":"chiller","freshness_score":0.85,
-                    "storage_date":"${LocalDate.now()}","estimated_days_left":7}"""
+                    "storage_date":"${todayJakarta()}","estimated_days_left":7}"""
             )
         }
         assertEquals(HttpStatusCode.BadRequest, response.status)

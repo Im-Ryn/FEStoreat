@@ -22,6 +22,9 @@ dependencies {
     implementation(ktorLibs.server.core)
     implementation(ktorLibs.server.netty)
     implementation(ktorLibs.server.statusPages)
+    implementation(ktorLibs.server.auth)
+    implementation(ktorLibs.server.auth.jwt)
+    implementation("org.mindrot:jbcrypt:0.4")
     implementation(libs.logback.classic)
     implementation(libs.postgresql)
     implementation("com.zaxxer:HikariCP:6.2.1")
@@ -36,6 +39,7 @@ dependencies {
 
 tasks.test{
     environment("DB_URL", "jdbc:postgresql://localhost:5432/fridge_db_test")
+    environment("JWT_SECRET", "test-jwt-secret-key-for-automated-tests-32chars")
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

@@ -4,7 +4,6 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import java.time.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +18,7 @@ class FoodDeleteTest {
 
     private fun foodBody(name: String) =
         """{"name":"$name","storage_location":"chiller","freshness_score":0.85,
-            "storage_date":"${LocalDate.now()}","estimated_days_left":7}"""
+            "storage_date":"${todayJakarta()}","estimated_days_left":7}"""
 
     private fun errorCode(text: String) =
         Json.parseToJsonElement(text).jsonObject["error"]!!.jsonObject["code"]!!.jsonPrimitive.content

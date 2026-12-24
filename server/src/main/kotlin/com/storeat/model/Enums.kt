@@ -29,5 +29,6 @@ object FoodCatalog{
 enum class FoodStatus {
     @SerialName("fresh") FRESH,
     @SerialName("expiring_soon") EXPIRING_SOON,
+    @SerialName("critical") CRITICAL,
     @SerialName("expired") EXPIRED
 }

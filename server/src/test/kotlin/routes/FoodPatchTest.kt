@@ -8,7 +8,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
-import java.time.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +23,7 @@ class FoodPatchTest {
 
     private fun foodBody(name: String, location: String, days: Int) =
         """{"name":"$name","storage_location":"$location","freshness_score":0.85,
-            "storage_date":"${LocalDate.now()}","estimated_days_left":$days}"""
+            "storage_date":"${todayJakarta()}","estimated_days_left":$days}"""
 
     private suspend fun ApplicationTestBuilder.patchFood(
         id: String,
@@ -55,7 +54,7 @@ class FoodPatchTest {
         assertEquals(HttpStatusCode.OK, code, "body was: $json")
         assertEquals("freezer", json.str("storage_location"))
         assertEquals("30", json.str("estimated_days_left"))
-        assertEquals(LocalDate.now().plusDays(30).toString(), json.str("expiry_date"))
+        assertEquals(todayJakarta().plusDays(30).toString(), json.str("expiry_date"))
         assertEquals("30", json.str("days_left"))
         assertEquals("fresh", json.str("status"))
         assertEquals(created.str("created_at"), json.str("created_at"))
@@ -145,6 +144,44 @@ class FoodPatchTest {
         val id = postFood(foodBody("Tomato", "chiller", 7)).str("id")
 
         val (code, json) = patchFood(id, """{"name":""}""")
+
+        assertEquals(HttpStatusCode.UnprocessableEntity, code, "body was: $json")
+        assertEquals("VALIDATION_ERROR", json.errorCode())
+    }
+
+    @Test
+    fun `packaged food can be renamed to any free name`() = withApp {
+        val id = postFood(
+            """{"name":"Susu UHT","storage_location":"chiller",
+                "storage_date":"${todayJakarta()}","estimated_days_left":7}"""
+        ).str("id")
+
+        val (code, json) = patchFood(id, """{"name":"Susu UHT Cokelat"}""")
+
+        assertEquals(HttpStatusCode.OK, code, "body was: $json")
+        assertEquals("Susu UHT Cokelat", json.str("name"))
+        assertEquals("Susu UHT Cokelat", getFood(id).str("name"))
+    }
+
+    @Test
+    fun `fresh food cannot be renamed outside the 10 classes`() = withApp {
+        val id = postFood(foodBody("Tomato", "chiller", 7)).str("id")
+
+        val (code, json) = patchFood(id, """{"name":"Egg"}""")
+
+        assertEquals(HttpStatusCode.UnprocessableEntity, code, "body was: $json")
+        assertEquals("VALIDATION_ERROR", json.errorCode())
+        assertEquals("Tomato", getFood(id).str("name"))
+    }
+
+    @Test
+    fun `name over 100 chars returns 422`() = withApp {
+        val id = postFood(
+            """{"name":"Susu UHT","storage_location":"chiller",
+                "storage_date":"${todayJakarta()}","estimated_days_left":7}"""
+        ).str("id")
+
+        val (code, json) = patchFood(id, """{"name":"${"a".repeat(101)}"}""")
 
         assertEquals(HttpStatusCode.UnprocessableEntity, code, "body was: $json")
         assertEquals("VALIDATION_ERROR", json.errorCode())

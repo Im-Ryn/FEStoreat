@@ -78,3 +78,35 @@ data class PredictionResponse(
     @SerialName("freshness_score") val freshnessScore: Double,
     @SerialName("storage_recommendations") val storageRecommendations: List<StorageRecommendation>
 )
+
+@Serializable
+data class RegisterRequest(
+    val name: String? = null,
+    val email: String? = null,
+    val password: String? = null
+) {
+    override fun toString(): String = "RegisterRequest(name=$name, email=$email, password=[REDACTED])"
+}
+
+@Serializable
+data class LoginRequest(
+    val email: String? = null,
+    val password: String? = null
+) {
+    override fun toString(): String = "LoginRequest(email=$email, password=[REDACTED])"
+}
+
+@Serializable
+data class UserResponse(
+    val id: String,
+    val name: String,
+    val email: String
+)
+
+@Serializable
+data class AuthResponse(
+    @SerialName("access_token") val accessToken: String,
+    @SerialName("token_type") val tokenType: String,
+    @SerialName("expires_in") val expiresIn: Long,
+    val user: UserResponse
+)

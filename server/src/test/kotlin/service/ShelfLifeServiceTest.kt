@@ -32,9 +32,11 @@ class ShelfLifeServiceTest {
 
     @Test
     fun `status follows the contract thresholds`() {
-        assertEquals(FoodStatus.FRESH, service.status(4))
+        assertEquals(FoodStatus.FRESH, service.status(6))
+        assertEquals(FoodStatus.EXPIRING_SOON, service.status(5))
         assertEquals(FoodStatus.EXPIRING_SOON, service.status(3))
-        assertEquals(FoodStatus.EXPIRING_SOON, service.status(1))
+        assertEquals(FoodStatus.CRITICAL, service.status(2))
+        assertEquals(FoodStatus.CRITICAL, service.status(1))
         assertEquals(FoodStatus.EXPIRED, service.status(0))
         assertEquals(FoodStatus.EXPIRED, service.status(-5))
     }

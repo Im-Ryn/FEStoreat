@@ -3,6 +3,7 @@ package routes
 import com.storeat.service.PredictionService
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
@@ -121,6 +122,14 @@ class PredictionRouteTest {
     @Test
     fun `ml service timeout returns 504`() =
         expectError(MockEngine { throw SocketTimeoutException("slow") }, jpeg(), HttpStatusCode.GatewayTimeout, "ML_SERVICE_TIMEOUT")
+
+    @Test
+    fun `ml service connect timeout returns 504`() =
+        expectError(MockEngine { throw ConnectTimeoutException("slow connect") }, jpeg(), HttpStatusCode.GatewayTimeout, "ML_SERVICE_TIMEOUT")
+
+    @Test
+    fun `ml 503 status returns 503`() =
+        expectError(mlReplying("model missing", HttpStatusCode.ServiceUnavailable), jpeg(), HttpStatusCode.ServiceUnavailable, "ML_SERVICE_UNAVAILABLE")
 
     @Test
     fun `ml error status returns 502`() =

@@ -15,7 +15,7 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 
 fun Route.foodRoutes(foodService: FoodService) {
-    route("api/v1/foods") {
+    route("/api/v1/foods") {
         post {
             val request = call.receive<CreateFoodRequest>()
             val response = foodService.addFood(request)

@@ -8,7 +8,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
-import java.time.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +25,7 @@ class FoodPostTest {
     private fun foodJson(
         name: String? = "Tomato",
         location: String? = "chiller",
-        date: String? = LocalDate.now().toString(),
+        date: String? = todayJakarta().toString(),
         score: String? = "0.85",
         days: String? = "7"
     ): String {
@@ -54,7 +53,7 @@ class FoodPostTest {
 
     @Test
     fun `valid request creates food and returns 201`() = withApp {
-        val today = LocalDate.now()
+        val today = todayJakarta()
         val response = client.post("/api/v1/foods") {
             contentType(ContentType.Application.Json)
             setBody(
@@ -79,7 +78,7 @@ class FoodPostTest {
         val response = client.post("/api/v1/foods") {
             contentType(ContentType.Application.Json)
             setBody(
-                """{"storage_location":"chiller","storage_date":"${LocalDate.now()}",
+                """{"storage_location":"chiller","storage_date":"${todayJakarta()}",
                     "estimated_days_left":7}"""
             )
         }
@@ -150,8 +149,16 @@ class FoodPostTest {
     }
 
     @Test
-    fun `missing freshness score returns 422`() = withApp {
-        expectValidationError(foodJson(score=null))
+    fun `packaged food without freshness score allows free name`() = withApp {
+        val created = postFood(foodJson(name = "Susu UHT", score = null))
+        assertEquals("Susu UHT", created["name"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, created["freshness_score"])
+        assertEquals(1, countFoods())
+    }
+
+    @Test
+    fun `packaged food with name over 100 chars returns 422`() = withApp {
+        expectValidationError(foodJson(name = "a".repeat(101), score = null))
     }
 
     @Test
