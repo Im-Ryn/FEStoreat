@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -41,21 +43,30 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
+private const val MAX_EXPIRY_DAYS = 3650L
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PackagedFoodBottomSheet(
     photoUri: Uri? = null,
     onDismiss: () -> Unit,
-    onSave: (name: String, location: StorageLocation, expiryDate: LocalDate) -> Unit
+    onSave: (
+        name: String,
+        location: StorageLocation,
+        expiryDate: LocalDate,
+        onResult: (errorMessage: String?) -> Unit
+    ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var name by remember { mutableStateOf("") }
     var nameTouched by remember { mutableStateOf(false) }
-    var location by remember { mutableStateOf(StorageLocation.ROOM) } // default Pantry
+    var location by remember { mutableStateOf(StorageLocation.ROOM) } // default Rak Kering
     var expiryDate by remember { mutableStateOf<LocalDate?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
     var dateTouched by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var errorText by remember { mutableStateOf<String?>(null) }
 
     val nameError = nameTouched && name.isBlank()
     val dateError = dateTouched && expiryDate == null
@@ -84,18 +95,20 @@ fun PackagedFoodBottomSheet(
 
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it.take(100); nameTouched = true },
+                onValueChange = { name = it.take(100); nameTouched = true; errorText = null },
                 label = { Text("Nama makanan/snack") },
                 isError = nameError,
                 supportingText = { if (nameError) Text("Nama tidak boleh kosong") },
                 singleLine = true,
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            LocationDropdown(selected = location, onSelect = { location = it })
+            LocationDropdown(selected = location, onSelect = { location = it; errorText = null })
 
             OutlinedButton(
                 onClick = { showDatePicker = true },
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -111,31 +124,58 @@ fun PackagedFoodBottomSheet(
                 )
             }
 
+            errorText?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             Button(
                 onClick = {
                     nameTouched = true
                     dateTouched = true
                     val date = expiryDate
-                    if (name.isNotBlank() && date != null) {
-                        onSave(name.trim(), location, date)
+                    if (name.isNotBlank() && date != null && !saving) {
+                        saving = true
+                        errorText = null
+                        onSave(name.trim(), location, date) { error ->
+                            saving = false
+                            errorText = error
+                        }
                     }
                 },
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Simpan") }
+            ) {
+                if (saving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text("Simpan")
+                }
+            }
 
             Spacer(Modifier.height(16.dp))
         }
     }
 
     if (showDatePicker) {
-        val todayMillis = LocalDate.now()
+        val today = LocalDate.now()
+        val minMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val maxMillis = today.plusDays(MAX_EXPIRY_DAYS)
             .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
-
         val pickerState = rememberDatePickerState(
+            yearRange = today.year..(today.year + 10),
             selectableDates = object : SelectableDates {
-                // Kunci tanggal masa lalu
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis
+                // Tidak boleh masa lalu, dan maksimal 10 tahun ke depan (batas backend 3650 hari)
+                override fun isSelectableDate(utcTimeMillis: Long) =
+                    utcTimeMillis in minMillis..maxMillis
             }
         )
 
@@ -146,6 +186,7 @@ fun PackagedFoodBottomSheet(
                     pickerState.selectedDateMillis?.let { millis ->
                         expiryDate = Instant.ofEpochMilli(millis)
                             .atZone(ZoneOffset.UTC).toLocalDate()
+                        errorText = null
                     }
                     dateTouched = true
                     showDatePicker = false

@@ -43,10 +43,12 @@ import com.example.food_shelf_life_predictor.features.inventory.components.AddFo
 import com.example.food_shelf_life_predictor.features.inventory.components.FoodItemCard
 import com.example.food_shelf_life_predictor.features.inventory.components.HomeHeader
 import com.example.food_shelf_life_predictor.features.inventory.components.HomeSearchRow
+import com.example.food_shelf_life_predictor.features.inventory.components.LoadErrorCard
 import com.example.food_shelf_life_predictor.features.inventory.components.LocationFilterRow
 import com.example.food_shelf_life_predictor.features.inventory.components.PackagedFoodBottomSheet
 import com.example.food_shelf_life_predictor.features.inventory.components.PredictionResultSheet
 import com.example.food_shelf_life_predictor.features.inventory.components.PriorityHeader
+import com.example.food_shelf_life_predictor.features.inventory.components.ScanErrorDialog
 import com.example.food_shelf_life_predictor.features.inventory.components.ScanLoadingDialog
 import com.example.food_shelf_life_predictor.features.inventory.components.SummaryCards
 import com.example.food_shelf_life_predictor.features.inventory.scan.ScanState
@@ -60,9 +62,6 @@ import kotlinx.coroutines.withContext
 import android.Manifest
 import android.os.Build
 import com.example.food_shelf_life_predictor.core.notification.NotificationHelper
-import com.example.food_shelf_life_predictor.features.inventory.components.LoadErrorCard
-import com.example.food_shelf_life_predictor.features.inventory.components.ScanErrorDialog
-
 
 @Composable
 fun InventoryScreen(
@@ -199,17 +198,19 @@ fun InventoryScreen(
 
                 if (foods.isEmpty()) {
                     item {
-                        if (loadFailed) {
-                            LoadErrorCard(onRetry = viewModel::refresh)
-                        } else {
-                            Text(
+                        when {
+                            loadFailed -> LoadErrorCard(onRetry = viewModel::refresh)
+                            query.isNotBlank() -> Text(
+                                "Makanan tidak ditemukan",
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
+                            )
+                            else -> Text(
                                 "Belum ada makanan di sini",
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
                             )
                         }
                     }
                 }
-
 
                 items(foods, key = { it.id }) { item ->
                     FoodItemCard(
@@ -307,14 +308,16 @@ fun InventoryScreen(
         else -> Unit
     }
 
-
     if (showSheet) {
         PackagedFoodBottomSheet(
             onDismiss = { showSheet = false },
-            onSave = { name, location, date ->
-                viewModel.addPackagedFood(name, location, date)
-                showSheet = false
+            onSave = { name, location, date, done ->
+                viewModel.addPackagedFood(name, location, date) { error ->
+                    if (error == null) showSheet = false   // tutup hanya kalau berhasil
+                    done(error)
+                }
             }
         )
     }
 }
+
